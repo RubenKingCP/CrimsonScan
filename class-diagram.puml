@@ -1,0 +1,313 @@
+@startuml CrimsonScan
+title CrimsonScan · Class diagram (v2)
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+skinparam packageStyle rectangle
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1E1A1C
+  ArrowColor #1E1A1C
+}
+skinparam package {
+  BorderColor #B3123B
+  FontColor #B3123B
+}
+
+' ===================== ENUMS =====================
+package "Enums" {
+  enum AuthProvider {
+    LOCAL
+    GOOGLE
+    GITHUB
+  }
+  enum EmailTokenType {
+    VERIFY_EMAIL
+    RESET_PASSWORD
+  }
+  enum ScanType {
+    LIGHT
+    HEAVY
+  }
+  enum ScanStatus {
+    QUEUED
+    RUNNING
+    DONE
+    FAILED
+  }
+  enum Severity {
+    HIGH
+    MEDIUM
+    LOW
+    INFO
+  }
+  enum FindingStatus {
+    OPEN
+    SOLVED
+    IGNORED
+  }
+  enum ScannerTool {
+    NUCLEI
+    ZAP
+  }
+}
+
+' ===================== MODELS (MongoDB) =====================
+package "Models (MongoDB)" {
+
+  class User {
+    - id : ObjectId
+    - name : String
+    - email : String
+    - passwordHash : String [0..1]
+    - emailVerified : Boolean
+    - avatarUrl : String
+    - linkedAccounts : LinkedAccount[]
+    - createdAt : Date
+    - lastLoginAt : Date
+    + hasProvider(p : AuthProvider) : Boolean
+    + canScan() : Boolean
+  }
+
+  class LinkedAccount <<embedded>> {
+    - provider : AuthProvider
+    - providerId : String
+    - email : String
+    - accessTokenEnc : String
+    - linkedAt : Date
+  }
+
+  class EmailToken {
+    - id : ObjectId
+    - userId : ObjectId
+    - type : EmailTokenType
+    - tokenHash : String
+    - expiresAt : Date
+    - usedAt : Date [0..1]
+    + isValid() : Boolean
+  }
+
+  class Site {
+    - id : ObjectId
+    - userId : ObjectId
+    - name : String
+    - url : String
+    - githubRepo : String [0..1]
+    - lastScanAt : Date
+    - createdAt : Date
+  }
+
+  class Scan {
+    - id : ObjectId
+    - userId : ObjectId
+    - siteId : ObjectId
+    - type : ScanType
+    - status : ScanStatus
+    - progress : Number
+    - counts : SeverityCounts
+    - solvedCount : Number
+    - permissionConfirmed : Boolean
+    - startedAt : Date
+    - finishedAt : Date
+    - error : String [0..1]
+    + tool() : ScannerTool
+    + duration() : Number
+  }
+
+  class SeverityCounts <<embedded>> {
+    - high : Number
+    - medium : Number
+    - low : Number
+    + total() : Number
+  }
+
+  class Finding {
+    - id : ObjectId
+    - scanId : ObjectId
+    - siteId : ObjectId
+    - fingerprint : String
+    - title : String
+    - severity : Severity
+    - owasp : String
+    - cwe : String
+    - tool : ScannerTool
+    - ruleId : String
+    - evidence : Evidence
+    - codeLocation : CodeLocation [0..1]
+    - status : FindingStatus
+    - firstSeenAt : Date
+    - solvedAt : Date [0..1]
+    + markSolved() : void
+    + markIgnored() : void
+    + reopen() : void
+  }
+
+  class Evidence <<embedded>> {
+    - url : String
+    - method : String
+    - parameter : String
+    - payload : String
+    - responseNote : String
+  }
+
+  class CodeLocation <<embedded>> {
+    - repo : String
+    - filePath : String
+    - startLine : Number
+    - endLine : Number
+    - snippet : String
+    - confidence : Number
+  }
+
+  class OwaspCategory {
+    - code : String
+    - name : String
+    - description : String
+    - howItHappens : String
+    - howToFix : String
+  }
+}
+
+' ===================== SERVICES =====================
+package "Services" {
+
+  class AuthService {
+    + signup(name, email, password) : User
+    + loginLocal(email, password) : User
+    + loginOAuth(provider : AuthProvider, profile) : User
+    + linkAccount(user : User, provider : AuthProvider, profile) : void
+    + verifyEmail(token : String) : User
+    + requestPasswordReset(email : String) : void
+    + resetPassword(token : String, password : String) : void
+  }
+
+  class EmailService {
+    + sendVerification(user : User) : void
+    + sendPasswordReset(user : User) : void
+    - createToken(user : User, type : EmailTokenType) : String
+  }
+
+  class DashboardService {
+    + getStats(userId) : DashboardStats
+    + getRecentScans(userId, limit = 5) : Scan[]
+  }
+
+  class DashboardStats {
+    - totalFindings : Number
+    - solved : Number
+    - open : SeverityCounts
+    - topCategory : String
+  }
+
+  class ScanService {
+    + startScan(user : User, url : String, type : ScanType, repo : String) : Scan
+    + listScans(userId, filters) : Scan[]
+    + getScan(scanId) : Scan
+    + deleteScan(scanId) : void
+  }
+
+  class FindingService {
+    + listByScan(scanId) : Finding[]
+    + getFinding(findingId) : Finding
+    + markSolved(findingId) : Finding
+    + markIgnored(findingId) : Finding
+  }
+
+  class ScanWorker {
+    + process(scanId) : void
+    - pickScanner(type : ScanType) : Scanner
+    - compareWithPrevious(scan : Scan, findings : Finding[]) : void
+  }
+
+  interface Scanner {
+    + run(url : String) : RawResult[]
+  }
+
+  class NucleiScanner {
+    + run(url : String) : RawResult[]
+  }
+
+  class ZapScanner {
+    + run(url : String) : RawResult[]
+    - spider(url : String) : void
+    - activeScan(url : String) : void
+  }
+
+  class Normalizer {
+    + toFindings(raw : RawResult[], tool : ScannerTool) : Finding[]
+  }
+
+  class OwaspMapper {
+    + categoryFor(ruleId : String, cwe : String) : OwaspCategory
+  }
+
+  class GitHubService {
+    + listRepos(user : User) : String[]
+    + getFile(repo : String, path : String) : String
+    + searchCode(repo : String, query : String) : CodeLocation[]
+  }
+
+  class CodeLocator {
+    + locate(finding : Finding, repo : String) : CodeLocation
+  }
+}
+
+' ===================== RELATIONSHIPS =====================
+User *-- "0..*" LinkedAccount : has
+User "1" -- "0..*" EmailToken : receives
+User "1" -- "0..*" Site : owns
+User "1" -- "0..*" Scan : starts
+Site "1" -- "0..*" Scan : scanned by
+Scan *-- "1" SeverityCounts
+Scan "1" *-- "0..*" Finding : produces
+Finding *-- "1" Evidence
+Finding *-- "0..1" CodeLocation
+Finding "0..*" --> "1" OwaspCategory : belongs to
+
+LinkedAccount ..> AuthProvider
+EmailToken ..> EmailTokenType
+Scan ..> ScanType
+Scan ..> ScanStatus
+Finding ..> Severity
+Finding ..> FindingStatus
+Finding ..> ScannerTool
+
+AuthService --> EmailService : uses
+AuthService ..> User
+EmailService ..> EmailToken
+DashboardService ..> DashboardStats
+DashboardService ..> Scan
+DashboardService ..> Finding
+ScanService ..> Scan
+ScanService ..> Site
+FindingService ..> Finding
+ScanService --> ScanWorker : queues job
+
+Scanner <|.. NucleiScanner
+Scanner <|.. ZapScanner
+ScanWorker --> Scanner : runs
+ScanWorker --> Normalizer
+Normalizer --> OwaspMapper
+ScanWorker --> CodeLocator : if repo linked
+CodeLocator --> GitHubService
+
+note right of ScanType
+  LIGHT = Nuclei (seconds)
+  HEAVY = OWASP ZAP (minutes)
+end note
+
+note bottom of Finding
+  fingerprint = hash(site + rule + url + parameter).
+  Next scan of the same site: a finding that is gone
+  becomes SOLVED, one that comes back is reopened.
+end note
+
+note right of User
+  A user can't start a scan
+  until emailVerified = true
+  (OAuth users are verified
+  by Google or GitHub).
+end note
+
+@enduml
