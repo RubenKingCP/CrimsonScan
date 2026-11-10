@@ -1,0 +1,23 @@
+/* CrimsonScan design tokens (same colours as the mockups) */
+:root {
+  --crimson: #b3123b;
+  --crimson-dark: #8e0e2f;
+  --crimson-tint: #fbedf0;
+  --ink: #1e1a1c;
+  --muted: #6b6266;
+  --line: #e6dfe1;
+  --bg: #fbfaf9;
+  --surface: #ffffff;
+
+  --sev-high: #b3123b;
+  --sev-medium: #c9701a;
+  --sev-low: #3f7a55;
+  --ok: #2f6a43;
+
+  --radius-sm: 6px;
+  --radius: 8px;
+  --radius-lg: 12px;
+
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "DejaVu Sans Mono", ui-monospace, monospace;
+}

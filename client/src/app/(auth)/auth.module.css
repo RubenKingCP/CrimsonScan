@@ -1,0 +1,170 @@
+
+/*
+  Shared styles for the auth pages.
+  - login + signup pages use: box, title, sub, or, foot
+  - verify-email, forgot-password, reset-password can also use the form classes below
+  (LoginForm, SignupForm and OAuthButtons have their own .module.css)
+*/
+ 
+/* Page frame */
+.box {
+  width: 100%;
+  max-width: 400px;
+}
+ 
+.title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+ 
+.sub {
+  margin: 4px 0 20px;
+  color: var(--muted);
+  font-size: 14px;
+}
+ 
+/* "or with email" divider */
+.or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+  color: #9c9296;
+  font-size: 12.5px;
+}
+ 
+.or::before,
+.or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+ 
+/* "Don't have an account? Sign up" */
+.foot {
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+ 
+.foot a,
+.linkBtn {
+  color: var(--crimson);
+  font-weight: 600;
+  text-decoration: none;
+}
+ 
+.foot a:hover,
+.linkBtn:hover {
+  text-decoration: underline;
+}
+ 
+.linkBtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+ 
+/* Simple form pieces (forgot / reset password) */
+.label {
+  display: block;
+  margin: 12px 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+ 
+.input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d6cdd0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+ 
+.input::placeholder {
+  color: #a39a9e;
+}
+ 
+.input:focus {
+  outline: none;
+  border-color: var(--crimson);
+  box-shadow: 0 0 0 3px var(--crimson-tint);
+}
+ 
+.input[aria-invalid="true"] {
+  border-color: var(--sev-high);
+}
+ 
+.hint {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+ 
+.error {
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--crimson-tint);
+  color: var(--crimson-dark);
+  font-size: 13px;
+}
+ 
+/* Buttons */
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: 14px;
+  padding: 11px 16px;
+  border: 1px solid var(--crimson);
+  border-radius: var(--radius);
+  background: var(--crimson);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+ 
+.btn:hover:not(:disabled) {
+  background: var(--crimson-dark);
+  border-color: var(--crimson-dark);
+}
+ 
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+ 
+/* White button, e.g. "Resend email" on verify-email */
+.btnGhost {
+  width: auto;
+  margin: 0 auto;
+  background: var(--surface);
+  border-color: #d6cdd0;
+  color: var(--ink);
+}
+ 
+.btnGhost:hover:not(:disabled) {
+  background: var(--crimson-tint);
+  border-color: #d6cdd0;
+}
+ 
+.btnGhost:disabled {
+  opacity: 1;
+  color: #9c9296;
+}
+ 
