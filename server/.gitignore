@@ -1,0 +1,27 @@
+# dependencies
+node_modules/
+
+# compiled TypeScript output
+dist/
+*.tsbuildinfo
+
+# env files (DB passwords, JWT secret, OAuth keys)
+.env
+.env.*
+!.env.example
+
+# logs
+logs/
+*.log
+npm-debug.log*
+
+# test coverage
+coverage/
+
+# local uploads / scan output
+uploads/
+tmp/
+
+# OS / editor
+.DS_Store
+.vscode/
