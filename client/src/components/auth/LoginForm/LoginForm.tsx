@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import styles from "./LoginForm.module.css";
-import { api } from "@/lib/api";
+import { api } from "@/api/client";
 
 // Messages for /login?error=... (used later, when GitHub / Google login can fail)
 const urlErrors: Record<string, string> = {

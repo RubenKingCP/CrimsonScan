@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import PasswordRules, { MIN_PASSWORD } from "@/components/auth/PasswordRules";
 import styles from "./SignupForm.module.css";
-import { api } from "@/lib/api";
+import { api } from "@/api/client";
 
 // UI only for now: validates on the client and moves to /verify-email. No backend call yet.
 export default function SignupForm() {

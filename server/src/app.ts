@@ -5,6 +5,8 @@ import express, { json } from "express";
 // .env
 import { env } from "./config/env.js";
 
+
+
 // cors, helmet
 import cors from "cors";
 import helmet from "helmet";
@@ -13,10 +15,29 @@ import helmet from "helmet";
 import healthRouter from "./routes/health.js";
 import authRouter from "./routes/auth.js";
 import { errorHandler } from "./middleware/errorHandler.js";
+import session from "express-session";
+import MongoStore from "connect-mongo";
 
 
 // Express definition
 const app = express();
+
+// Session initalize
+app.use(
+    session({
+        secret: env.SESSION_SECRET, // Secret from env
+        name: "crimsonscan_sid", // Cookies names
+        resave: false, // Write to mongdv only when smt is changed
+        saveUninitialized: false, // Dont save sessions wihtout login meaning mept yones
+        store: MongoStore.create( { mongoUrl: env.MONGODB_URI}), // Where the essions lives
+        cookie: {
+            httpOnly: true, // Js cant read the cookie
+            sameSite: "lax", // Only works for same site requests
+            secure: false,  // Allowed over plain http for now TODO: CHANGE TO FLASE AND HTTPS
+            maxAge: 1000 * 60 * 60 * 24 * 7, // ms * sec * min * hours * days
+        }
+    })
+)
 
 //CORS USE
 app.use(cors({origin: env.CLIENT_URL, credentials: true}));

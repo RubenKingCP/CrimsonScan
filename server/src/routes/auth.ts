@@ -4,6 +4,8 @@ import { hashPassword, verifyPassword } from "../utils/password.js";
 import { User } from "../db/User.js";
 import mongoose from "mongoose";
 import { loginLimiter, signupLimiter } from "../middleware/rateLimit.js";
+import { destroySession, regenerateSession } from "../utils/session.js";
+import { requireAuth } from "../middleware/requireAuth.js";
 
 const authRouter = Router();
 const DUMMY_HASH = "$2b$12$jQvtZlXf69KTFf.o/CwmNe6cL/HYO2tFj4r1qeCAbOHtd8..rXz8a"
@@ -75,6 +77,12 @@ authRouter.post("/login", loginLimiter, async (req, res) => {
         return res.status(401).json({ message: INVALID_LOGIN })
     }
 
+    // Regenerate session
+    await regenerateSession(req);
+    
+    // St user id
+    req.session.userId = user.id;
+    
     // Assign lastLogin to the user
     user.lastLoginAt = new Date();
 
@@ -93,5 +101,34 @@ authRouter.post("/login", loginLimiter, async (req, res) => {
         }
     )
 })
+
+authRouter.get("/me", requireAuth, async (req, res) => {
+    // Get user id
+    const userId = req.session.userId;
+
+    //keeps TS honest but already checked from requireAuth
+    if (!userId) {
+        return res.status(401).json({ message: "Please log in." });
+    }
+
+    // Find user in database based on userId
+    const user = await User.findById(userId);
+
+    // No user (deleted account or old session) → end the session and stop
+    if (!user) {
+        await destroySession(req);                                   // ← the TODO, done
+        return res.status(401).json({ message: "Please log in." });  // ← return + same generic message
+    }
+
+    // ← no more ?. : after the return above, TS knows user exists
+    return res.status(200).json({
+        user: {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            emailVerified: user.emailVerified,
+        },
+    });
+});
 
 export default authRouter;

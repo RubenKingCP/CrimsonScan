@@ -26,8 +26,15 @@ function getMongodbUri(value: string | undefined) : string {
     return value;
 }
 
+function getSessionSecret(value: string | undefined) : string {
+    if(!value)
+        throw new Error(`Session secret must not be empty in server/.env.`)
+    return value;
+}
+
 export const env = {
     SERVER_PORT: getPort(process.env.SERVER_PORT),
     CLIENT_URL: getClientUrl(process.env.CLIENT_URL),
-    MONGODB_URI: getMongodbUri(process.env.MONGODB_URI)
+    MONGODB_URI: getMongodbUri(process.env.MONGODB_URI),
+    SESSION_SECRET: getSessionSecret(process.env.SESSION_SECRET)
 }
