@@ -26,7 +26,7 @@ const app = express();
 app.use(
     session({
         secret: env.SESSION_SECRET, // Secret from env
-        name: "crimsonscan_sid", // Cookies names
+        name: env.COOKIE_NAME, // Cookies names
         resave: false, // Write to mongdv only when smt is changed
         saveUninitialized: false, // Dont save sessions wihtout login meaning mept yones
         store: MongoStore.create( { mongoUrl: env.MONGODB_URI}), // Where the essions lives

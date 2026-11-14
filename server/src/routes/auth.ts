@@ -6,6 +6,7 @@ import mongoose from "mongoose";
 import { loginLimiter, signupLimiter } from "../middleware/rateLimit.js";
 import { destroySession, regenerateSession } from "../utils/session.js";
 import { requireAuth } from "../middleware/requireAuth.js";
+import { env } from "../config/env.js";
 
 const authRouter = Router();
 const DUMMY_HASH = "$2b$12$jQvtZlXf69KTFf.o/CwmNe6cL/HYO2tFj4r1qeCAbOHtd8..rXz8a"
@@ -131,4 +132,14 @@ authRouter.get("/me", requireAuth, async (req, res) => {
     });
 });
 
+authRouter.post("/logout", requireAuth, async (req, res) => {
+    const userId = req.session.userId;
+
+    // Destroy server session
+    await destroySession(req);
+
+    // Clear cookie
+    res.clearCookie(env.COOKIE_NAME);
+    return res.status(204).json({message: "Logged out successfully!"});
+})
 export default authRouter;
