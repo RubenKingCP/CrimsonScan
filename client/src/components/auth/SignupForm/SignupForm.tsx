@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import PasswordRules, { MIN_PASSWORD } from "@/components/auth/PasswordRules";
 import styles from "./SignupForm.module.css";
+import { api } from "@/lib/api";
 
 // UI only for now: validates on the client and moves to /verify-email. No backend call yet.
 export default function SignupForm() {
@@ -15,6 +16,7 @@ export default function SignupForm() {
   const [confirm, setConfirm] = useState("");
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const mismatch = confirm.length > 0 && password !== confirm;
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
@@ -25,7 +27,7 @@ export default function SignupForm() {
     password === confirm &&
     agreed;
 
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
     if (!canSubmit) {
@@ -33,11 +35,27 @@ export default function SignupForm() {
       return;
     }
     setError("");
+    setLoading(true);
 
-    // TODO: send name, email and password to the backend when it exists.
-    console.log("Sign up (not connected yet):", { name: name.trim(), email: email.trim() });
+    // Backend signup call
+    try {
+      await api("/auth/signup", {
+        method: "POST",
+        body: { name: name.trim(), email: email.trim(), password}
+      })
 
-    router.push(`/verify-email?email=${encodeURIComponent(email.trim())}`);
+      router.push(`/verify-email?email=${encodeURIComponent(email.trim())}`);
+    } catch (err) {
+      if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError("Something went wrong with the signup! Please try again!");
+      }
+    } finally {
+      setLoading(false);
+    }
+
+    
   }
 
   return (
@@ -125,7 +143,7 @@ export default function SignupForm() {
         </p>
       )}
 
-      <button type="submit" className={styles.submit} disabled={!canSubmit}>
+      <button type="submit" className={styles.submit} disabled={!canSubmit || loading}>
         Create account
       </button>
     </form>

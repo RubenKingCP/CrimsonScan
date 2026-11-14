@@ -1,0 +1,12 @@
+import * as z from "zod";
+
+export const signupSchema = z.object({
+    name: z.string().trim().nonempty().max(60),
+    email: z.string().max(256).trim().toLowerCase().pipe(z.email()),
+    password: z.string().nonempty().min(10).max(72),
+})
+
+export const loginSchema = z.object({
+    email: z.string().max(256).trim().toLowerCase().pipe(z.email()),
+    password: z.string().nonempty().max(72)
+})
