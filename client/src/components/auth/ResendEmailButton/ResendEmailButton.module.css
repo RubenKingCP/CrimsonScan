@@ -1,0 +1,28 @@
+/* White "ghost" button, like the mockup */
+.button {
+  padding: 11px 22px;
+  border: 1px solid #d6cdd0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--crimson-tint);
+}
+
+.button:disabled {
+  color: #9c9296;
+  cursor: not-allowed;
+}
+
+.message {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}

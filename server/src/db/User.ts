@@ -5,6 +5,8 @@ const userSchema = new mongoose.Schema({
     email: {type: String, required: true, unique: true, trim: true, lowercase: true},
     passwordHash: {type: String, select: false},
     emailVerified: {type: Boolean, default: false},
+    verification_token_hash: {type: String, select: false},
+    verification_token_expiry_date: {type: Date},
     avatarURL: String,
     lastLoginAt: Date
 },

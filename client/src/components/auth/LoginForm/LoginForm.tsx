@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import styles from "./LoginForm.module.css";
-import { api } from "@/api/client";
+import { api, ApiError } from "@/api/client";
 
 // Messages for /login?error=... (used later, when GitHub / Google login can fail)
 const urlErrors: Record<string, string> = {
@@ -48,6 +48,7 @@ export default function LoginForm() {
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const canSubmit = emailValid && password.length > 0;
 
+  // Sumbit handle for form
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
@@ -70,7 +71,10 @@ export default function LoginForm() {
 
       router.push(safeNext(params.get("next")));
     } catch (err) {
-      if (err instanceof Error) {
+      if ( err instanceof ApiError && err.status === 403) {
+        // Send the user to veirfy page
+        router.push(`/verify-email?email=${encodeURIComponent(email.trim())}&from=login`);
+      } else if (err instanceof Error) {
         setError(err.message);
       } else {
         setError("Something went wrong with the login! Please try again!")

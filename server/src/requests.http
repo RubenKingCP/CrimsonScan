@@ -16,3 +16,130 @@ POST http://localhost:4000/auth/login
 Content-Type: application/json
 
 { "email": "redrubenking@gmail.com", "password": "Kostasv128491!"}
+
+
+
+// Verification email 
+@baseUrl = http://localhost:4000
+@token = 5c78635cb114658947e4d92746332a1cdf78be17e9fb09c8c4b916f906baecaa
+
+### 1. Sign up (prints the verify link in the server console)
+POST {{baseUrl}}/auth/signup
+Content-Type: application/json
+
+{
+  "name": "Verify Test",
+  "email": "verify-test@example.com",
+  "password": "SuperSecret123!"
+}
+
+### 2. Verify with the valid token → expect 200
+POST {{baseUrl}}/auth/verify-email
+Content-Type: application/json
+
+{
+  "token": "{{token}}"
+}
+
+### 3. Same token again → expect 400 (single-use)
+POST {{baseUrl}}/auth/verify-email
+Content-Type: application/json
+
+{
+  "token": "{{token}}"
+}
+
+### 4. Garbage token → expect 400 (Zod regex)
+POST {{baseUrl}}/auth/verify-email
+Content-Type: application/json
+
+{
+  "token": "not-a-real-token"
+}
+
+### 5. Well-formed but unknown token → expect 400 (passes Zod, not found in DB)
+POST {{baseUrl}}/auth/verify-email
+Content-Type: application/json
+
+{
+  "token": "0000000000000000000000000000000000000000000000000000000000000000"
+}
+
+@baseUrl = http://localhost:4000
+@unverifiedEmail = unverified@example.com
+@verifiedEmail = PUT_A_VERIFIED_USER_EMAIL_HERE
+@password = SuperSecret123!
+@oldToken = 2af36ef500f1f3ecbec577dd4d10a60aef7574df97e940268b4cc25a62cd7dd5
+@newToken = 3b4cb66d3eaca50a374bc99d4c7db3e17b4d3f218daebbbc91891bbe7fb70c44
+
+### 0. Create an unverified user (copy link → @oldToken)
+POST {{baseUrl}}/auth/signup
+Content-Type: application/json
+
+{ "name": "Unverified", "email": "{{unverifiedEmail}}", "password": "{{password}}" }
+
+########## A. RESEND ##########
+
+### A1. Unknown email → 200 (generic message)
+POST {{baseUrl}}/auth/resend-verification
+Content-Type: application/json
+
+{ "email": "nobody-here@example.com" }
+
+### A2. Unverified user → 200, SAME message, new link in console (→ @newToken)
+POST {{baseUrl}}/auth/resend-verification
+Content-Type: application/json
+
+{ "email": "{{unverifiedEmail}}" }
+
+### A3. Verified user → 200, SAME message, NO link in console
+POST {{baseUrl}}/auth/resend-verification
+Content-Type: application/json
+
+{ "email": "{{verifiedEmail}}" }
+
+### A4. Invalid email format → 400
+POST {{baseUrl}}/auth/resend-verification
+Content-Type: application/json
+
+{ "email": "not-an-email" }
+
+########## B. LOGIN (run BEFORE verifying!) ##########
+
+### B1. Unverified + wrong password → 401 (NOT 403)
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{unverifiedEmail}}", "password": "WrongPassword999!" }
+
+### B2. Unverified + correct password → 403, no Set-Cookie header
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{unverifiedEmail}}", "password": "{{password}}" }
+
+########## VERIFY ##########
+
+### V1. Old token (replaced by resend) → 400
+POST {{baseUrl}}/auth/verify-email
+Content-Type: application/json
+
+{ "token": "{{oldToken}}" }
+
+### V2. New token → 200
+POST {{baseUrl}}/auth/verify-email
+Content-Type: application/json
+
+{ "token": "{{newToken}}" }
+
+### B3. Now verified + correct password → 200, Set-Cookie present
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{unverifiedEmail}}", "password": "{{password}}" }
+
+### A5. Rate limit: click this one 4+ times fast → 429
+POST {{baseUrl}}/auth/resend-verification
+Content-Type: application/json
+
+{ "email": "spam-test@example.com" }

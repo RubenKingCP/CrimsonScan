@@ -16,3 +16,11 @@ export const signupLimiter  = rateLimit({
     legacyHeaders: false, // Ignore old headers
     message: { message: "Too many register attempts, please try again later."}
 });
+
+export const resendLimiter = rateLimit({
+    windowMs: 1000 * 60 * 60 * 3, // Hours * Min * sec * ms
+    limit: 4, // 4 requests per windows 
+    standardHeaders: 'draft-8', // sends rate limit headers to show how many tries left
+    legacyHeaders: false, // Ignore old headers
+    message: { message: "Too many resend attempts, please try again later."}
+});

@@ -44,7 +44,7 @@ export default function SignupForm() {
         body: { name: name.trim(), email: email.trim(), password}
       })
 
-      router.push(`/verify-email?email=${encodeURIComponent(email.trim())}`);
+      router.push(`/verify-email?email=${encodeURIComponent(email.trim())}&from=signup`);
     } catch (err) {
       if (err instanceof Error) {
         setError(err.message);
