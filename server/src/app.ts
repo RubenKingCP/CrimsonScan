@@ -13,7 +13,7 @@ import helmet from "helmet";
 
 // Routers
 import healthRouter from "./routes/health.js";
-import authRouter from "./routes/auth.js";
+import authRouter from "./routes/auth/index.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import session from "express-session";
 import MongoStore from "connect-mongo";

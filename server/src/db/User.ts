@@ -7,6 +7,9 @@ const userSchema = new mongoose.Schema({
     emailVerified: {type: Boolean, default: false},
     verification_token_hash: {type: String, select: false},
     verification_token_expiry_date: {type: Date},
+    reset_token_hash: {type: String, select: false},
+    reset_token_expiry_date: {type: Date, select: false},
+    sessionVersion: {type: Number, default: 0},
     githubId: {type: String, unique: true, sparse: true},
     avatarURL: String,
     lastLoginAt: Date
