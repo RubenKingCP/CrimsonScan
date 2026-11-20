@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import ProfileMenu from "@/components/layout/ProfileMenu";
 import styles from "./AppNavbar.module.css";
+import { User } from "@/types/user";
 
 const LINKS = [
   { href: "/dashboard", label: "Dashboard" },
@@ -12,7 +13,7 @@ const LINKS = [
   { href: "/learn", label: "OWASP guide" },
 ];
 
-export default function AppNavbar() {
+export default function AppNavbar({user}: {user: User}) {
   const pathname = usePathname();
 
   return (
@@ -42,7 +43,7 @@ export default function AppNavbar() {
         <Link href="/scans/new" className={styles.newScan}>
           <span aria-hidden="true">+</span> New scan
         </Link>
-        <ProfileMenu />
+        <ProfileMenu user={user} />
       </div>
     </header>
   );

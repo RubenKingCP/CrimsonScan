@@ -4,12 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { logout } from "@/api/auth";
-import { useMe } from "@/hooks/useMe";
 import { initials } from "@/lib/format";
 import styles from "./ProfileMenu.module.css";
+import { User } from "@/types/user";
 
-export default function ProfileMenu() {
-  const { user } = useMe();
+export default function ProfileMenu({user}: {user: User}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -38,6 +37,7 @@ export default function ProfileMenu() {
       await logout(); // POST /auth/logout -> 204
     } finally {
       router.replace("/login");
+      router.refresh(); // refresh the layout so it doesn't show the old user
     }
   }
 

@@ -1,4 +1,4 @@
-
+// Get server port
 function getPort(value: string | undefined, defaultPort=4000): number {
     if(!value) return defaultPort;
 
@@ -11,6 +11,7 @@ function getPort(value: string | undefined, defaultPort=4000): number {
 }
 
 
+// Get client url
 function getClientUrl(value: string | undefined): string {
     if(!value) 
         throw new Error(`Client url is missing in server/.env`);
@@ -19,6 +20,7 @@ function getClientUrl(value: string | undefined): string {
     
 }
 
+// Get mongodb uri
 function getMongodbUri(value: string | undefined) : string {
     if(!value)
         throw new Error(`Database url is missing in server/.env`)
@@ -26,12 +28,15 @@ function getMongodbUri(value: string | undefined) : string {
     return value;
 }
 
+
+// Get session secret
 function getSessionSecret(value: string | undefined) : string {
     if(!value)
         throw new Error(`Session secret must not be empty in server/.env.`)
     return value;
 }
 
+// Get cookie name
 function getCookieName(value: string | undefined) : string {
     if(!value) {
         throw new Error(`Cookie name bust not be empty in server/.env.`)
@@ -39,10 +44,59 @@ function getCookieName(value: string | undefined) : string {
 
     return value;
 }
+
+// Get github client id
+function getGithubClientId(value: string | undefined) : string {
+    if(!value) {
+        throw new Error(`Github client id must not be empty in server/.env.`)
+    }  
+
+    return value;
+}
+
+// Get github client secret
+function getGithubClientSecret(value: string | undefined) : string {
+    if(!value) {
+        throw new Error(`Github client secret must not be empty in server/.env.`)
+    }
+
+    return value;
+}
+
+// Get redirect from server url
+function getGithubRedirectUri() : string {
+    const serverUrl = getClientUrl(process.env.SERVER_URL);
+    return `${serverUrl}/auth/github/callback`;
+}
+
+// Get resend api key
+function getResendApiKey(value: string | undefined) : string {
+    if(!value) {
+        throw new Error(`Resend api key must not be empty in server/.env.`)
+    }
+
+    return value;
+}
+
+// Get mail from
+function getMailFrom(value: string | undefined) : string {
+    if(!value) {
+        throw new Error(`Mail from must not be empty in server/.env.`)
+    }
+
+    return value;
+}
+
 export const env = {
     SERVER_PORT: getPort(process.env.SERVER_PORT),
     CLIENT_URL: getClientUrl(process.env.CLIENT_URL),
+    SERVER_URL: getClientUrl(process.env.SERVER_URL),
     MONGODB_URI: getMongodbUri(process.env.MONGODB_URI),
     SESSION_SECRET: getSessionSecret(process.env.SESSION_SECRET),
-    COOKIE_NAME: getCookieName(process.env.COOKIE_NAME)
-}
+    COOKIE_NAME: getCookieName(process.env.COOKIE_NAME),
+    GITHUB_CLIENT_ID: getGithubClientId(process.env.GITHUB_CLIENT_ID),
+    GITHUB_CLIENT_SECRET: getGithubClientSecret(process.env.GITHUB_CLIENT_SECRET),
+    GITHUB_REDIRECT_URI: getGithubRedirectUri(),
+    RESEND_API_KEY: getResendApiKey(process.env.RESEND_API_KEY),
+    MAIL_FROM: getMailFrom(process.env.MAIL_FROM)
+}   

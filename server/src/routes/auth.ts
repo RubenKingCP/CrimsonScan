@@ -4,15 +4,23 @@ import { hashPassword, verifyPassword } from "../utils/password.js";
 import { User } from "../db/User.js";
 import mongoose from "mongoose";
 import { loginLimiter, resendLimiter, signupLimiter } from "../middleware/rateLimit.js";
-import { destroySession, regenerateSession } from "../utils/session.js";
+import { destroySession, regenerateSession, saveSession } from "../utils/session.js";
 import { requireAuth } from "../middleware/requireAuth.js";
 import { env } from "../config/env.js";
 import { createToken, hashToken } from "../utils/token.js";
 import { sendVerificationMail } from "../utils/email.js";
+import type { Response as ExpressResponse } from "express";
+import { exchangeCodeForToken, findOrCreateGithubUser, getGithubUser, getPrimaryVerifiedEmail } from "../utils/github.js";
 
 const authRouter = Router();
 const DUMMY_HASH = "$2b$12$jQvtZlXf69KTFf.o/CwmNe6cL/HYO2tFj4r1qeCAbOHtd8..rXz8a"
 const INVALID_LOGIN = "Invalid email or password."
+const RESEND_MESSAGE = "If account exists and not verified, we sent an email!";
+
+// Small helper so every failure looks the same to the user
+function oauthFail(res: ExpressResponse, reason: "oauth_failed" | "oauth_cancelled") {
+    return res.redirect(`${env.CLIENT_URL}/login?error=${reason}`);
+}
 
 authRouter.post("/signup", signupLimiter, async (req, res) => {
     // Safe request parse with zod
@@ -27,7 +35,7 @@ authRouter.post("/signup", signupLimiter, async (req, res) => {
         const hashedPass = await hashPassword(result.data.password);
 
         // Get hashed token for verification
-        const {token, tokenHash} = createToken();
+        const { token, tokenHash } = createToken();
 
         // Save user info + hashed password
         const user = await User.create({
@@ -39,10 +47,15 @@ authRouter.post("/signup", signupLimiter, async (req, res) => {
         })
 
 
-        // Chnage to send verificaiton email later TODO:
-        await sendVerificationMail(user.email, token);
+        // Send verification email to user with token
+        try {
+            await sendVerificationMail(user.email, token);
+        } catch (error) {
+            console.error("Failed to send verification email:", error);
+        }
 
-        // Rreturn required user info
+
+        // Return required user info
         res.status(201).json({
             message: "Account created!",
             user: {
@@ -66,21 +79,21 @@ authRouter.post("/verify-email", async (req, res) => {
     const result = tokenSchema.safeParse(req.body);
 
     // Check if empty token TODO: Chnage to middlwaare possibly
-    if(!result.success) {
+    if (!result.success) {
         return res.status(400).json({ message: result.error.issues[0]?.message });
     }
     // Hash parsed token 
     const hashedToken = hashToken(result.data?.token);
 
     // Find user with hashed token and tokjen that hasnt expired
-    const user = await User.findOne({ 
+    const user = await User.findOne({
         verification_token_hash: hashedToken,
-        verification_token_expiry_date: {$gt: new Date(Date.now())}    
+        verification_token_expiry_date: { $gt: new Date(Date.now()) }
     }).exec();
 
     // CHeck if user exists 
     if (!user) {
-        return res.status(400).json({ message: "Invalid or expired link."});
+        return res.status(400).json({ message: "Invalid or expired link." });
     }
 
 
@@ -95,10 +108,13 @@ authRouter.post("/verify-email", async (req, res) => {
     await user.save();
 
     // Return pass status
-    return res.status(200).json({message: "Account verified!"});
+    return res.status(200).json({ message: "Account verified!" });
 });
 
+
+
 authRouter.post("/resend-verification", resendLimiter, async (req, res) => {
+
     // Safe prase email iwth zod
     const result = emailSchema.safeParse(req.body);
 
@@ -115,11 +131,11 @@ authRouter.post("/resend-verification", resendLimiter, async (req, res) => {
     // Only if user doesnt exists or is verified
     if (!user || user.emailVerified) {
         // Rertuhn same message as the succes to prevent info for the attacker
-        return res.status(200).json({message: "If account exists and not verified, we sent an email!"});;
+        return res.status(200).json({ message: RESEND_MESSAGE });
     }
 
     // Create new token
-    const { token, tokenHash} = createToken();
+    const { token, tokenHash } = createToken();
 
     // Save the new token to the user and renew verificaion date
     user.verification_token_hash = tokenHash;
@@ -129,11 +145,14 @@ authRouter.post("/resend-verification", resendLimiter, async (req, res) => {
     await user.save();
 
 
-    // Resend the email and create new token
-    await sendVerificationMail(user.email, token);
+    try {
+        await sendVerificationMail(user.email, token);
+    } catch (error) {
+        console.error("Failed to resend verification email:", error);
+    }
 
     // Return message and staus 200
-    return res.status(200).json({message: "If account exists and not verified, we sent an email!"})
+    return res.status(200).json({ message: RESEND_MESSAGE });
 })
 
 authRouter.post("/login", loginLimiter, async (req, res) => {
@@ -165,12 +184,14 @@ authRouter.post("/login", loginLimiter, async (req, res) => {
     }
 
     // Check if user is verified
+    if (!user.emailVerified)
+        return res.status(403).json({ message: "Please verify your email first." })
     // Regenerate session
     await regenerateSession(req);
-    
+
     // St user id
     req.session.userId = user.id;
-    
+
     // Assign lastLogin to the user
     user.lastLoginAt = new Date();
 
@@ -227,6 +248,76 @@ authRouter.post("/logout", requireAuth, async (req, res) => {
 
     // Clear cookie
     res.clearCookie(env.COOKIE_NAME);
-    return res.status(204).json({message: "Logged out successfully!"});
+    return res.status(204).json({ message: "Logged out successfully!" });
 })
+
+
+// Github OAuth authentication route
+authRouter.get("/github", async (req, res) => {
+    // Create state token for CSRF protection
+    const { token } = createToken();
+
+    // Store the state token in the session
+    req.session.stateToken = token;
+
+    // Save session to ensure the state token is stored before redirecting
+    await saveSession(req);
+
+    // Redirect to GitHub OAuth with state token
+    res.redirect(`https://github.com/login/oauth/authorize?client_id=${env.GITHUB_CLIENT_ID}&redirect_uri=${env.GITHUB_REDIRECT_URI}&state=${token}&scope=user:email`);
+});
+
+// Github OAuth callback route
+authRouter.get("/github/callback", async (req, res) => {
+    const { code, state } = req.query;
+
+    // Check if state token matches the one stored in the session or if it is undefined
+    if (state !== req.session.stateToken || !state || typeof state !== "string") {
+        console.error("GitHub OAuth callback state mismatch or missing:", { state, sessionState: req.session.stateToken });
+        return oauthFail(res, "oauth_failed");
+    }
+
+    // Remove the state token from the session after validation
+    delete req.session.stateToken;
+
+    // Check for the ?error query parameter in the callback URL
+    if (req.query.error) {
+        console.error("GitHub OAuth callback error:", req.query.error);
+        return oauthFail(res, "oauth_cancelled");
+    }
+
+    // Code checks
+    if (!code || typeof code !== "string") {
+        console.error("GitHub OAuth callback missing code or state:", { code, state });
+        return oauthFail(res, "oauth_failed");
+    }
+
+    try {
+        const token = await exchangeCodeForToken(code);
+        const ghUser = await getGithubUser(token);
+        const email = await getPrimaryVerifiedEmail(token);
+
+        console.log("GitHub user:", ghUser.id, ghUser.login, email); // temp
+
+        // next: find-or-create → regenerateSession → redirect to dashboard
+        // Find user by GitHub ID or email
+        const user = await findOrCreateGithubUser(ghUser, email);
+
+        await regenerateSession(req);
+        req.session.userId = user.id;
+        user.lastLoginAt = new Date();
+        await user.save();
+
+        // Save session
+        await saveSession(req);
+
+        return res.redirect(`${env.CLIENT_URL}/dashboard`);
+    } catch (error) {
+        console.error("GitHub OAuth failed:", error);
+        return oauthFail(res, "oauth_failed");
+    }
+
+
+});
+
 export default authRouter;

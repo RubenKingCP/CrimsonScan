@@ -25,3 +25,16 @@ export function destroySession(req: Request): Promise<void> {
     });
   });
 }
+
+// Save session
+export function saveSession(req: Request): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    req.session.save((err) => {
+      if (err) {
+        reject(err);
+        return;
+      }
+      resolve();
+    });
+  });
+}

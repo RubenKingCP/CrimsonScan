@@ -1,5 +1,6 @@
 "use client";
 
+import { API_URL } from "@/api/client";
 import styles from "./OAuthButtons.module.css";
 
 type Provider = "github" | "google";
@@ -14,8 +15,14 @@ export default function OAuthButtons({ variant = "stacked" }: Props) {
   const prefix = variant === "stacked" ? "Continue with " : "";
 
   function handleClick(provider: Provider) {
-    // TODO: redirect to the backend OAuth route when the backend exists.
-    console.log(`OAuth sign-in with ${provider} (not connected yet)`);
+    if (provider === "github") {
+      // Redirect to the backend's GitHub OAuth route
+      window.location.href = `${API_URL}/auth/github`;
+    }
+    if (provider === "google") {
+      // Redirect to the backend's Google OAuth route
+      window.location.href = "/auth/google";
+    }
   }
 
   return (
