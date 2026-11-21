@@ -3,7 +3,7 @@ import { tokenSchema } from "../../schemas/auth.js";
 import { resendLimiter } from "../../middleware/rateLimit.js";
 import { createToken } from "../../utils/token.js";
 import { sendVerificationMail } from "../../utils/email.js";
-import { User } from "../../db/User.js";
+import { User } from "../../model/User.js";
 import { hashToken } from "../../utils/token.js";
 import { emailSchema } from "../../schemas/auth.js";
 
@@ -26,8 +26,8 @@ verificationRouter.post("/verify-email", async (req, res) => {
 
     // Find user with hashed token and tokjen that hasnt expired
     const user = await User.findOne({
-        verification_token_hash: hashedToken,
-        verification_token_expiry_date: { $gt: new Date(Date.now()) }
+        verificationTokenHash: hashedToken,
+        verificationTokenExpiryDate: { $gt: new Date(Date.now()) }
     }).exec();
 
     // CHeck if user exists 
@@ -40,8 +40,8 @@ verificationRouter.post("/verify-email", async (req, res) => {
     user.emailVerified = true;
 
     // Set the date and token to null
-    user.verification_token_expiry_date = null;
-    user.verification_token_hash = null;
+    user.verificationTokenExpiryDate = null;
+    user.verificationTokenHash = null;
 
     // Save the veirficaiton to database
     await user.save();
@@ -78,8 +78,8 @@ verificationRouter.post("/resend-verification", resendLimiter, async (req, res) 
     const { token, tokenHash } = createToken();
 
     // Save the new token to the user and renew verificaion date
-    user.verification_token_hash = tokenHash;
-    user.verification_token_expiry_date = new Date(Date.now() + 1000 * 60 * 60 * 24);
+    user.verificationTokenHash = tokenHash;
+    user.verificationTokenExpiryDate = new Date(Date.now() + 1000 * 60 * 60 * 24);
 
     // Save new user
     await user.save();

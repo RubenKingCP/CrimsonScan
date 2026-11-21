@@ -1,5 +1,5 @@
 import { env } from "../config/env.js";
-import { User } from "../db/User.js";
+import { User } from "../model/User.js";
 
 // Only the fields we actually use from GitHub's /user response
 export type GithubUser = {

@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
-import { User } from "../db/User.js";
+import { User } from "../model/User.js";
 import { destroySession } from "../utils/session.js";
 
 export async function requireVerified(req: Request, res: Response, next: NextFunction) {

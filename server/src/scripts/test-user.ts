@@ -1,4 +1,4 @@
-import { User } from "../db/User.js"
+import { User } from "../model/User.js"
 import mongoose from "mongoose";
 import { connectToDatabase } from "../db/connect.js";
 

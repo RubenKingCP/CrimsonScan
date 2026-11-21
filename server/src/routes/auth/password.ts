@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { emailSchema, passwordResetSchema } from "../../schemas/auth.js";
-import { User } from "../../db/User.js";
+import { User } from "../../model/User.js";
 import { createToken, hashToken } from "../../utils/token.js";
 import { forgotLimiter, resetLimiter } from "../../middleware/rateLimit.js";
 import { sendPasswordResetMail } from "../../utils/email.js";
@@ -25,8 +25,8 @@ passwordRouter.post("/forgot-password", forgotLimiter, async (req, res) => {
 
     // Create hash token for password reset and set expiry date
     const { token, tokenHash } = createToken();
-    user.reset_token_hash = tokenHash;
-    user.reset_token_expiry_date = new Date(Date.now() + 3600000); // 1 hour
+    user.resetTokenHash = tokenHash;
+    user.resetTokenExpiryDate = new Date(Date.now() + 3600000); // 1 hour
     await user.save();
 
     try {
@@ -52,8 +52,8 @@ passwordRouter.post("/reset-password", resetLimiter, async (req, res) => {
 
     // Find user with matching hashed token and check if token is not expired
     const user = await User.findOne({
-        reset_token_hash: hashedToken,
-        reset_token_expiry_date: { $gt: new Date() }
+        resetTokenHash: hashedToken,
+        resetTokenExpiryDate: { $gt: new Date() }
     }).exec();
 
     // If no user is found, return an error
@@ -63,8 +63,8 @@ passwordRouter.post("/reset-password", resetLimiter, async (req, res) => {
 
     // Update the user's password and clear the reset token and expiry date
     user.passwordHash = await hashPassword(result.data.newPassword);
-    user.reset_token_hash = null;
-    user.reset_token_expiry_date = null;
+    user.resetTokenHash = null;
+    user.resetTokenExpiryDate = null;
     user.sessionVersion += 1; // Invalidate all existing sessions
     await user.save();
 

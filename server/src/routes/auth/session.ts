@@ -5,7 +5,7 @@ import { destroySession, regenerateSession } from "../../utils/session.js";
 import { hashPassword, verifyPassword } from "../../utils/password.js";
 import { createToken } from "../../utils/token.js";
 import { sendVerificationMail } from "../../utils/email.js";
-import { User } from "../../db/User.js";
+import { User } from "../../model/User.js";
 import { loginSchema, signupSchema } from "../../schemas/auth.js";
 import { env } from "../../config/env.js";
 import mongoose from "mongoose";
@@ -35,8 +35,8 @@ sessionRouter.post("/signup", signupLimiter, async (req, res) => {
             name: result.data.name,
             email: result.data.email,
             passwordHash: hashedPass,
-            verification_token_hash: tokenHash,
-            verification_token_expiry_date: new Date(Date.now() + 24 * 60 * 60 * 1000)
+            verificationTokenHash: tokenHash,
+            verificationTokenExpiryDate: new Date(Date.now() + 24 * 60 * 60 * 1000)
         })
 
 

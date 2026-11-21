@@ -5,7 +5,10 @@ import express, { json } from "express";
 // .env
 import { env } from "./config/env.js";
 
-
+// Session, store and middleware
+import { errorHandler } from "./middleware/errorHandler.js";
+import session from "express-session";
+import MongoStore from "connect-mongo";
 
 // cors, helmet
 import cors from "cors";
@@ -14,9 +17,7 @@ import helmet from "helmet";
 // Routers
 import healthRouter from "./routes/health.js";
 import authRouter from "./routes/auth/index.js";
-import { errorHandler } from "./middleware/errorHandler.js";
-import session from "express-session";
-import MongoStore from "connect-mongo";
+import scansRouter from "./routes/scans.js";
 
 
 // Express definition
@@ -58,6 +59,9 @@ app.use("/health", healthRouter);
 
 // Auth router
 app.use("/auth", authRouter);
+
+// Scans router
+app.use("/scans", scansRouter);
 
 // Error handler
 app.use(errorHandler);
