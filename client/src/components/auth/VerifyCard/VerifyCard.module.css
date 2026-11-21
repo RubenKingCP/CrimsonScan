@@ -63,7 +63,8 @@
 
 .mail,
 .error,
-.loading {
+.loading,
+.lock {
   background: var(--crimson-tint);
   color: var(--crimson);
 }

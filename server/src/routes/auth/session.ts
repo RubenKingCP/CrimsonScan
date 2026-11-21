@@ -104,6 +104,9 @@ sessionRouter.post("/login", loginLimiter, async (req, res) => {
     // St user id
     req.session.userId = user.id;
 
+    // St user session version
+    req.session.sessionVersion = user.sessionVersion;
+
     // Assign lastLogin to the user
     user.lastLoginAt = new Date();
 
@@ -136,6 +139,9 @@ sessionRouter.get("/me", requireAuth, async (req, res) => {
     // Get user id
     const userId = req.session.userId;
 
+    // Get user session version
+    const sessionVersion = req.session.sessionVersion;
+
     //keeps TS honest but already checked from requireAuth
     if (!userId) {
         return res.status(401).json({ message: "Please log in." });
@@ -145,7 +151,7 @@ sessionRouter.get("/me", requireAuth, async (req, res) => {
     const user = await User.findById(userId);
 
     // No user (deleted account or old session) → end the session and stop
-    if (!user) {
+    if (!user || user.sessionVersion !== sessionVersion) {
         await destroySession(req);                                   
         return res.status(401).json({ message: "Please log in." });  
     }

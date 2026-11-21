@@ -1,7 +1,7 @@
 import Link from "next/link";
 import styles from "./VerifyCard.module.css";
 
-export type VerifyIcon = "mail" | "check" | "error" | "loading";
+export type VerifyIcon = "mail" | "check" | "error" | "loading" | "lock";
 
 type Props = {
   icon: VerifyIcon;
@@ -51,6 +51,12 @@ function Icon({ name }: { name: VerifyIcon }) {
         </>
       )}
       {name === "check" && <path d="M5 12.5l4.5 4.5L19 7.5" />}
+      {name === "lock" && (
+        <>
+          <rect x="5" y="11" width="14" height="9" rx="2" />
+          <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+        </>
+      )}
       {name === "error" && (
         <>
           <circle cx="12" cy="12" r="9" />

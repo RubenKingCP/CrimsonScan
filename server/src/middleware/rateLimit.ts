@@ -19,8 +19,24 @@ export const signupLimiter  = rateLimit({
 
 export const resendLimiter = rateLimit({
     windowMs: 1000 * 60 * 60 * 3, // Hours * Min * sec * ms
-    limit: 4, // 4 requests per windows 
+    limit: 5, // 5 requests per windows 
     standardHeaders: 'draft-8', // sends rate limit headers to show how many tries left
     legacyHeaders: false, // Ignore old headers
     message: { message: "Too many resend attempts, please try again later."}
+});
+
+export const forgotLimiter = rateLimit({
+    windowMs: 1000 * 60 * 60 * 3, // Hours * Min * sec * ms
+    limit: 5, // 5 requests per windowsm
+    standardHeaders: 'draft-8', // sends rate limit headers to show how many tries left
+    legacyHeaders: false, // Ignore old headers
+    message: { message: "Too many password reset requests, please try again later."}
+});
+
+export const resetLimiter = rateLimit({
+    windowMs: 1000 * 15, // Hours * Min * sec * ms
+    limit: 10, // 5 requests per windows
+    standardHeaders: 'draft-8', // sends rate limit headers to show how many tries left
+    legacyHeaders: false, // Ignore old headers
+    message: { message: "Too many password reset attempts, please try again later."}
 });

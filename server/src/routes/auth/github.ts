@@ -64,6 +64,7 @@ githubRouter.get("/github/callback", async (req, res) => {
 
         await regenerateSession(req);
         req.session.userId = user.id;
+        req.session.sessionVersion = user.sessionVersion;
         user.lastLoginAt = new Date();
         await user.save();
 
