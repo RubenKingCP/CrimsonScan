@@ -1,4 +1,4 @@
-import mongoose, { type HydratedDocument, type InferSchemaType} from "mongoose";
+import mongoose, { type HydratedDocument, type InferSchemaType, type Types} from "mongoose";
 
 const scanSchema = new mongoose.Schema(
   {
@@ -34,6 +34,18 @@ const scanSchema = new mongoose.Schema(
 scanSchema.index({ userId: 1, createdAt: -1 });  // dashboard: "my latest scans"
 scanSchema.index({ status: 1, createdAt: 1 });   // runner: "oldest pending scan"
 
-export type ScanDocument = HydratedDocument<InferSchemaType<typeof scanSchema>>;
+
+
+
+/** Plain scan data, as stored (what .lean() returns, minus _id). */
+export type ScanData = InferSchemaType<typeof scanSchema>;
+
+/** A full Mongoose document: has .save(), change tracking, etc. */
+export type ScanDocument = HydratedDocument<ScanData>;
 
 export const Scan = mongoose.model("Scan", scanSchema);
+
+/** One row of the scans list (dashboard + scans table). Matches the .select() in GET /scans. */
+export type ScanListRow = Pick<ScanData, "target" | "type" | "status" | "createdAt" | "counts"> & {
+  _id: Types.ObjectId;
+};

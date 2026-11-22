@@ -1,8 +1,8 @@
 import { Router } from "express";
 import { requireVerified } from "../middleware/requireVerified.js";
-import { createScanSchema } from "../schemas/scan.js";
+import { createScanSchema, listScansQuerySchema } from "../schemas/scan.js";
 import { isSafeUrl } from "../utils/ssrf.js";
-import { Scan } from "../model/Scan.js";
+import { Scan, type ScanListRow } from "../model/Scan.js";
 import mongoose from "mongoose";
 import { Finding } from "../model/Finding.js";
 
@@ -24,17 +24,23 @@ scansRouter.post("/", requireVerified, async (req, res) => {
         return res.status(400).json({ error: result.error.issues[0]?.message });
     }
 
-    // Deconstruct the validated data
+       // Deconstruct the validated data
     const { target, type } = result.data;
 
-    // Check if the URL is safe
+    // Check if the URL is safe (DNS lookup, can be slow)
     const safe = await isSafeUrl(target);
-
     if (!safe) {
         return res.status(400).json({ error: "Unsafe URL provided." });
     }
 
-    // If the URL is safe, create the scan
+    // One active scan per user. Checked as late as possible, right before the create,
+    // to keep the check-then-act gap small. A double-click can still slip through;
+    // a partial unique index on { userId } (status pending/in_progress) would close it.
+    const hasActiveScan = await Scan.exists({ userId, status: { $in: ["pending", "in_progress"] } });
+    if (hasActiveScan) {
+        return res.status(409).json({ error: "You already have a scan running. Wait for it to finish." });
+    }
+
     const scan = await Scan.create({ userId, target, type });
 
     return res.status(201).json({ message: "Scan created successfully", scanId: scan._id });
@@ -48,14 +54,35 @@ scansRouter.get("/", requireVerified, async (req, res) => {
         return res.status(401).json({ error: "Login first!" });
     }
 
-    // Fetch scans for the authenticated user
-    const scans = await Scan.find({ userId }).sort({ createdAt: -1 });
+    // Parse query to get page and limit, with defaults
+    const result = listScansQuerySchema.safeParse(req.query);
 
-    if (!scans) {
-        return res.status(404).json({ error: "No scans found for this user." });
+    if (!result.success) {
+        return res.status(400).json({ error: result.error.issues[0]?.message });
     }
 
-    return res.status(200).json({ scans });
+
+    // Pagination logic
+    const rowsPerPage = result.data.limit;
+    const page = result.data.page;
+
+    // Fetch the scans for the user, sorted by creation date, with pagination
+    const scansInPage: ScanListRow[] = await Scan.find({ userId })
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * rowsPerPage)
+        .limit(rowsPerPage + 1)  // Fetch one extra to check if there's a next page
+        .select("target type status createdAt counts")
+        .lean<ScanListRow[]>();
+    
+
+    // Check rows
+    const hasNextPage = scansInPage.length > rowsPerPage;
+    if (hasNextPage) {
+        scansInPage.pop();  // Remove the extra scan used for checking next page
+    }
+
+
+    return res.status(200).json({ scans: scansInPage, hasNextPage, page });
 })
 
 
@@ -104,6 +131,37 @@ scansRouter.get("/:scanId", requireVerified, async (req, res) => {
   return res.status(200).json({ scan, findings });
 });
 
+scansRouter.delete("/:scanId", requireVerified, async (req, res) => {
+  const userId = req.session.userId;
+  
+  if (!userId) {
+    return res.status(401).json({ error: "Login first!" });
+  }
 
+  // Validate the scanId parameter
+  const { scanId } = req.params;
 
+  if (!scanId || !mongoose.isValidObjectId(scanId)) {
+    return res.status(404).json({ error: "Scan not found." });
+  }
+
+  // Find the scan and delete it
+  const scan = await Scan.findOneAndDelete({ 
+    _id: scanId, 
+    userId,
+    status: { $in: ["pending", "failed", "completed"]},   // Only allow deletion of pending or failed scans
+  });
+
+  if (!scan) {
+    // Check if scans exist
+    if (await Scan.exists({ _id: scanId , userId})) {
+      return res.status(409).json({ error: "Scan is running!" });
+    }
+    return res.status(404).json({ error: "Scan not found." });
+  }
+
+  await Finding.deleteMany({ scanId: scan._id });
+
+  return res.status(204).send();  // No content
+});
 export default scansRouter;
