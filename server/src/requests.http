@@ -1,27 +1,82 @@
-@baseUrl = http://localhost:4000
+@base = http://localhost:4000
 
-### 0. Log in
-POST {{baseUrl}}/auth/login
+### 0. Login (stores the session cookie)
+# @name login
+POST {{base}}/auth/login
 Content-Type: application/json
 
-{ "email": "redrubenking@gmail.com", "password": "passowrd" }
+{ "email": "redrubenking@gmail.com", "password": "kostas128491" }
 
-### 1. Create a scan (runner picks it up within ~5 s)
-# @name createScan
-POST {{baseUrl}}/scans
+### 1. List my scans → copy a completed scan's _id below
+GET {{base}}/scans
+
+@scanId = 6b023d3d473c1704bce1cd98
+
+### 2. Scan + findings → 200, medium first, distinct header titles
+GET {{base}}/scans/{{scanId}}
+
+@findingId = 6b023ea1473c1704bce1cd99
+@otherUsersFindingId = 1b023ea1473c1704bce1cd9e
+
+### 3. One finding → 200
+GET {{base}}/findings/{{findingId}}
+
+### 4. Malformed id → 404 (no crash in server log)
+GET {{base}}/findings/abc
+
+### 5. Valid but nonexistent id → 404
+GET {{base}}/findings/000000000000000000000000
+
+### 6. Someone else's finding → 404
+GET {{base}}/findings/{{otherUsersFindingId}}
+
+### 7. Mark closed → 200, status "closed"
+PATCH {{base}}/findings/{{findingId}}
+Content-Type: application/json
+
+{ "status": "closed" }
+
+### 8. Reopen → 200, status "open"
+PATCH {{base}}/findings/{{findingId}}
+Content-Type: application/json
+
+{ "status": "open" }
+
+### 9. Invalid status → 400
+PATCH {{base}}/findings/{{findingId}}
+Content-Type: application/json
+
+{ "status": "hacked" }
+
+### 10. Mass assignment attempt → 400 (.strict)
+PATCH {{base}}/findings/{{findingId}}
+Content-Type: application/json
+
+{ "status": "closed", "scanId": "000000000000000000000000" }
+
+### 11. Empty body → 400
+PATCH {{base}}/findings/{{findingId}}
+Content-Type: application/json
+
+{}
+
+### 12. PATCH someone else's finding → 404 (and it must NOT change)
+PATCH {{base}}/findings/{{otherUsersFindingId}}
+Content-Type: application/json
+
+{ "status": "closed" }
+
+### 13. New scan of Juice Shop → check later for allowlisted findings + old failed scans removed
+POST {{base}}/scans
 Content-Type: application/json
 
 { "target": "https://juiceshop.rubenking.me", "type": "light" }
 
-### 2. Check its status: run this a few times
-# pending → in_progress → completed (takes a few minutes)
-GET {{baseUrl}}/scans/{{createScan.response.body.scanId}}
 
-### 3. List my scans (newest first)
-GET {{baseUrl}}/scans
+### 13.1. Check the new scan's findings → 200, allowlisted findings present
+GET {{base}}/scans/6b02e3cb03dd06cf2351178e
 
-### 4. Invalid id → 404
-GET {{baseUrl}}/scans/abc
 
-### 5. Valid-looking id that isn't yours → 404
-GET {{baseUrl}}/scans/64b7f0c2a1b2c3d4e5f60718
+### 14. Logged out → 401
+# Run after POST {{base}}/auth/logout
+GET {{base}}/findings/{{findingId}}

@@ -6,3 +6,9 @@ export const createScanSchema = z.object({
 });
 
 export type CreateScanInput = z.infer<typeof createScanSchema>;
+
+export const findingStatusSchema = z.enum(["open", "closed", "ignored"]);
+
+export const updateFindingSchema = z.object({
+  status: findingStatusSchema,
+}).strict(); // reject extra keys like scanId

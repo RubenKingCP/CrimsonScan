@@ -56,13 +56,29 @@ export async function processScan(scan: ScanDocument): Promise<void> {
     }
   }
 
+  // CHECK if the scan is completed
+  if (scan.status !== "completed")  return;
+
   // Clean up earlier failed attempts for this target, now that one succeeded.
-  await Scan.deleteMany({
-    userId: scan.userId,          // only this user's scans
-    target: scan.target,
-    status: "failed",
-    _id: { $ne: scan._id },       // never the current scan
-  });
+  try {
+    const oldFailed = await Scan.find(
+      {
+        userId: scan.userId,
+        target: scan.target,
+        status: "failed",
+        createdAt: { $lt: scan.createdAt }, // only failures OLDER than this success
+      },
+      { _id: 1 }
+    ).lean();
+
+    if (oldFailed.length > 0) {
+      const ids = oldFailed.map((s) => s._id);
+      await Finding.deleteMany({ scanId: { $in: ids } });
+      await Scan.deleteMany({ _id: { $in: ids } });
+    }
+  } catch (err) {
+    console.error("[runner] failed-scan cleanup error:", err);
+  }
 }
 
 /** True while a scan is running. Limits the runner to one scan at a time. */

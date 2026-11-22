@@ -10,3 +10,12 @@ export type ParsedFinding = {
   cweId?: string;            // nuclei: info.classification["cwe-id"][0]
   recommendation?: string;   // nuclei: info.remediation
 };
+
+/** One JSONL line from `nuclei -jsonl`. Only the fields we read. */
+export interface NucleiResult {
+  "template-id": string;
+  info: { name: string; severity: string; description?: string };
+  "matched-at"?: string;
+  /** Which matcher fired, when a template has several (e.g. which header is missing). */
+  "matcher-name"?: string;
+}

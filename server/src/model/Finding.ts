@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { findingStatusSchema } from "../schemas/scan.js";
 
 const findingSchema = new mongoose.Schema(
   {
@@ -22,7 +23,7 @@ const findingSchema = new mongoose.Schema(
     lineNumber: { type: Number },   // from GitHub linking, later
 
     // Your app's state
-    status: { type: String, enum: ["open", "closed"], default: "open", required: true },
+    status: { type: String, enum: findingStatusSchema.options, default: "open", required: true },
   },
   { timestamps: true }
 );

@@ -4,6 +4,7 @@ import { createScanSchema } from "../schemas/scan.js";
 import { isSafeUrl } from "../utils/ssrf.js";
 import { Scan } from "../model/Scan.js";
 import mongoose from "mongoose";
+import { Finding } from "../model/Finding.js";
 
 
 const scansRouter = Router();
@@ -83,7 +84,26 @@ scansRouter.get("/:scanId", requireVerified, async (req, res) => {
     return res.status(404).json({ error: "Scan not found." });
   }
 
-  return res.status(200).json({ scan });
+  // Set findings order
+  const SEVERITY_ORDER = { critical: 3, high: 2, medium: 1, low: 0 } as const;
+
+
+  // Get findings for this scan, sorted by severity (critical first) and then by ruleId.
+  const findings = await Finding.find({ scanId: scan._id }).lean();
+  findings.sort((a, b) => {
+    const severityDiff = SEVERITY_ORDER[b.severity] - SEVERITY_ORDER[a.severity];
+    if (severityDiff !== 0) {
+      return severityDiff;
+    }
+    return a.ruleId.localeCompare(b.ruleId);
+  });
+
+
+  // No check for this since empty arrays are valid
+
+  return res.status(200).json({ scan, findings });
 });
+
+
 
 export default scansRouter;

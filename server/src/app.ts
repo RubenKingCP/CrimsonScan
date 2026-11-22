@@ -18,6 +18,7 @@ import helmet from "helmet";
 import healthRouter from "./routes/health.js";
 import authRouter from "./routes/auth/index.js";
 import scansRouter from "./routes/scans.js";
+import findingsRouter from "./routes/findings.js";
 
 
 // Express definition
@@ -62,6 +63,9 @@ app.use("/auth", authRouter);
 
 // Scans router
 app.use("/scans", scansRouter);
+
+// Findings router
+app.use("/findings", findingsRouter);
 
 // Error handler
 app.use(errorHandler);

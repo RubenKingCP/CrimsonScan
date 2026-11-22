@@ -2,15 +2,50 @@ import { spawn } from "node:child_process";
 import readline from "node:readline";
 import { env } from "../config/env.js";
 import type { ParsedFinding, Severity } from "../types/findings.js";
+import type { NucleiResult } from "../types/findings.js";
 
 /** Severities we store as-is. */
 const SEVERITIES: Severity[] = ["critical", "high", "medium", "low"];
 
 /**
- * "info" templates we still want to show users, stored as "low".
- * Most info results (tech detection etc.) are noise, so this is an allowlist.
+ * Nuclei templates rated "info" that still point to something the user can fix.
+ * Everything else at "info" is a plain fact (TLS version, cert issuer, tech) and is dropped.
+ * Matches are stored as "low".
  */
-const INFO_ALLOWLIST = new Set(["http-missing-security-headers"]);
+const INFO_ALLOWLIST = new Set([
+  // Headers & cookies (A05)
+  "http-missing-security-headers",
+  "cookies-without-httponly",
+  "cookies-without-secure",
+
+  // Exposed docs & endpoints (A05)
+  "swagger-api",
+  "options-method",
+  "cors-misconfig",
+
+  // TLS / certificates (A02)
+  "deprecated-tls",
+  "weak-cipher-suites",
+  "self-signed-ssl",
+  "expired-ssl",
+  "mismatched-ssl-certificate",
+
+  // SSH (A02)
+  "ssh-sha1-hmac-algo",
+  "ssh-weak-algo-supported",
+  "ssh-cbc-mode-ciphers",
+  "ssh-password-auth",
+]);
+
+/**
+ * Builds a readable title. Templates with several matchers report each
+ * match separately, so without the matcher name they'd all look identical.
+ * e.g. "HTTP Missing Security Headers: content-security-policy"
+ */
+function buildTitle(raw: NucleiResult): string {
+  const matcher = raw["matcher-name"];
+  return matcher ? `${raw.info.name}: ${matcher}` : raw.info.name;
+}
 
 /** Hard limit for one scan. A stuck process is killed after this. */
 const TIMEOUT_MS = 10 * 60_000; // 10 minutes (~2x a normal light scan)
@@ -81,7 +116,7 @@ export function runNuclei(target: string): Promise<ParsedFinding[]> {
       findings.push({
         scanner: "nuclei",
         ruleId: templateId,
-        title: raw.info.name,
+        title: buildTitle(raw),
         severity: severity as Severity, // safe: checked against SEVERITIES above
         description: raw.info.description ?? raw.info.name,
         url: raw["matched-at"],
