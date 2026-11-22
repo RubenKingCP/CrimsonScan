@@ -1,47 +1,27 @@
 @baseUrl = http://localhost:4000
 
-### 0. Log in first (the cookie is remembered)
+### 0. Log in
 POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
-{ "email": "redrubenking@gmail.com", "password": "kostas128491" }
+{ "email": "redrubenking@gmail.com", "password": "passowrd" }
 
-### 1. Valid scan → 201
+### 1. Create a scan (runner picks it up within ~5 s)
+# @name createScan
 POST {{baseUrl}}/scans
 Content-Type: application/json
 
 { "target": "https://juiceshop.rubenking.me", "type": "light" }
 
-### 2. Localhost → 400 (SSRF)
-POST {{baseUrl}}/scans
-Content-Type: application/json
+### 2. Check its status: run this a few times
+# pending → in_progress → completed (takes a few minutes)
+GET {{baseUrl}}/scans/{{createScan.response.body.scanId}}
 
-{ "target": "http://localhost:27017", "type": "light" }
+### 3. List my scans (newest first)
+GET {{baseUrl}}/scans
 
-### 3. Cloud metadata IP → 400 (SSRF)
-POST {{baseUrl}}/scans
-Content-Type: application/json
+### 4. Invalid id → 404
+GET {{baseUrl}}/scans/abc
 
-{ "target": "http://169.254.169.254/latest/meta-data", "type": "light" }
-
-### 4. Wrong protocol → 400 (zod)
-POST {{baseUrl}}/scans
-Content-Type: application/json
-
-{ "target": "ftp://example.com", "type": "light" }
-
-### 5. Invalid type → 400 (zod)
-POST {{baseUrl}}/scans
-Content-Type: application/json
-
-{ "target": "https://example.com", "type": "medium" }
-
-### 6. Not logged in → 401
-# Run "Log out" first, then this one
-POST {{baseUrl}}/auth/logout
-
-###
-POST {{baseUrl}}/scans
-Content-Type: application/json
-
-{ "target": "https://example.com", "type": "light" }
+### 5. Valid-looking id that isn't yours → 404
+GET {{baseUrl}}/scans/64b7f0c2a1b2c3d4e5f60718

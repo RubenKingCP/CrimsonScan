@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose, { type HydratedDocument, type InferSchemaType} from "mongoose";
 
 const scanSchema = new mongoose.Schema(
   {
@@ -33,5 +33,7 @@ const scanSchema = new mongoose.Schema(
 
 scanSchema.index({ userId: 1, createdAt: -1 });  // dashboard: "my latest scans"
 scanSchema.index({ status: 1, createdAt: 1 });   // runner: "oldest pending scan"
+
+export type ScanDocument = HydratedDocument<InferSchemaType<typeof scanSchema>>;
 
 export const Scan = mongoose.model("Scan", scanSchema);

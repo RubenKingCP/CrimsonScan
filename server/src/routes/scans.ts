@@ -3,16 +3,17 @@ import { requireVerified } from "../middleware/requireVerified.js";
 import { createScanSchema } from "../schemas/scan.js";
 import { isSafeUrl } from "../utils/ssrf.js";
 import { Scan } from "../model/Scan.js";
+import mongoose from "mongoose";
 
 
 const scansRouter = Router();
 
 
 scansRouter.post("/", requireVerified, async (req, res) => {
-    
+
     const userId = req.session.userId;
     if (!userId) {
-        return res.status(401).json({ error: "Not authenticated" });
+        return res.status(401).json({ error: "Login first!" });
     }
 
     // Validate the request body against the schema
@@ -37,5 +38,52 @@ scansRouter.post("/", requireVerified, async (req, res) => {
 
     return res.status(201).json({ message: "Scan created successfully", scanId: scan._id });
 })
+
+scansRouter.get("/", requireVerified, async (req, res) => {
+    // Validate that the user is authenticated
+    const userId = req.session.userId;
+
+    if (!userId) {
+        return res.status(401).json({ error: "Login first!" });
+    }
+
+    // Fetch scans for the authenticated user
+    const scans = await Scan.find({ userId }).sort({ createdAt: -1 });
+
+    if (!scans) {
+        return res.status(404).json({ error: "No scans found for this user." });
+    }
+
+    return res.status(200).json({ scans });
+})
+
+
+/**
+ * GET /scans/:scanId
+ * Returns one scan, but only if it belongs to the logged-in user.
+ * A malformed id, a missing scan and someone else's scan all return
+ * the same 404, so the response never reveals which ids exist.
+ */
+scansRouter.get("/:scanId", requireVerified, async (req, res) => {
+  const userId = req.session.userId;
+  if (!userId) {
+    return res.status(401).json({ error: "Login first!" });
+  }
+
+  const { scanId } = req.params;
+
+  // Check the format BEFORE querying: Mongoose throws a CastError on ids like "abc".
+  if (!scanId || !mongoose.isValidObjectId(scanId)) {
+    return res.status(404).json({ error: "Scan not found." });
+  }
+
+  // Filtering by userId too prevents IDOR: you can't read another user's scan.
+  const scan = await Scan.findOne({ _id: scanId, userId });
+  if (!scan) {
+    return res.status(404).json({ error: "Scan not found." });
+  }
+
+  return res.status(200).json({ scan });
+});
 
 export default scansRouter;

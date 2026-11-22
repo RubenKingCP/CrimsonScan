@@ -8,7 +8,7 @@ function getPort(value: string | undefined, defaultPort=4000): number {
     }
 
     return port;
-}
+};
 
 
 // Get client url
@@ -18,7 +18,7 @@ function getClientUrl(value: string | undefined): string {
 
     return value;
     
-}
+};
 
 // Get mongodb uri
 function getMongodbUri(value: string | undefined) : string {
@@ -26,7 +26,7 @@ function getMongodbUri(value: string | undefined) : string {
         throw new Error(`Database url is missing in server/.env`)
 
     return value;
-}
+};
 
 
 // Get session secret
@@ -34,7 +34,7 @@ function getSessionSecret(value: string | undefined) : string {
     if(!value)
         throw new Error(`Session secret must not be empty in server/.env.`)
     return value;
-}
+};
 
 // Get cookie name
 function getCookieName(value: string | undefined) : string {
@@ -43,7 +43,7 @@ function getCookieName(value: string | undefined) : string {
     }
 
     return value;
-}
+};
 
 // Get github client id
 function getGithubClientId(value: string | undefined) : string {
@@ -52,7 +52,7 @@ function getGithubClientId(value: string | undefined) : string {
     }  
 
     return value;
-}
+};
 
 // Get github client secret
 function getGithubClientSecret(value: string | undefined) : string {
@@ -61,13 +61,13 @@ function getGithubClientSecret(value: string | undefined) : string {
     }
 
     return value;
-}
+};
 
 // Get redirect from server url
 function getGithubRedirectUri() : string {
     const serverUrl = getClientUrl(process.env.SERVER_URL);
     return `${serverUrl}/auth/github/callback`;
-}
+};
 
 // Get resend api key
 function getResendApiKey(value: string | undefined) : string {
@@ -76,7 +76,7 @@ function getResendApiKey(value: string | undefined) : string {
     }
 
     return value;
-}
+};
 
 // Get mail from
 function getMailFrom(value: string | undefined) : string {
@@ -85,7 +85,15 @@ function getMailFrom(value: string | undefined) : string {
     }
 
     return value;
-}
+};
+
+// Get nuclei path
+function getNucleiPath(value: string | undefined) : string {
+    if(!value) {
+        throw new Error(`Nuclei path must not be empty in server/.env.`)
+    }
+    return value;
+};
 
 export const env = {
     SERVER_PORT: getPort(process.env.SERVER_PORT),
@@ -98,5 +106,7 @@ export const env = {
     GITHUB_CLIENT_SECRET: getGithubClientSecret(process.env.GITHUB_CLIENT_SECRET),
     GITHUB_REDIRECT_URI: getGithubRedirectUri(),
     RESEND_API_KEY: getResendApiKey(process.env.RESEND_API_KEY),
-    MAIL_FROM: getMailFrom(process.env.MAIL_FROM)
-}   
+    MAIL_FROM: getMailFrom(process.env.MAIL_FROM),
+    NUCLEI_PATH: getNucleiPath(process.env.NUCLEI_PATH),
+};
+  
