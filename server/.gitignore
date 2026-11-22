@@ -25,3 +25,5 @@ tmp/
 # OS / editor
 .DS_Store
 .vscode/
+
+requests.http
