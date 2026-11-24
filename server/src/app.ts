@@ -25,35 +25,31 @@ import statsRouter from "./routes/stats.js";
 // Express definition
 const app = express();
 
-// Session initalize
+// Enable helmet secure headers (also removes x-powered-by)
+app.use(helmet());
+
+// CORS: only our client may read responses, cookies allowed
+app.use(cors({ origin: env.CLIENT_URL, credentials: true }));
+
+// Parse JSON bodies, max 10kb
+app.use(json({ limit: "10kb" }));
+
+// Session initialize
 app.use(
     session({
         secret: env.SESSION_SECRET, // Secret from env
-        name: env.COOKIE_NAME, // Cookies names
-        resave: false, // Write to mongdv only when smt is changed
-        saveUninitialized: false, // Dont save sessions wihtout login meaning mept yones
-        store: MongoStore.create( { mongoUrl: env.MONGODB_URI}), // Where the essions lives
+        name: env.COOKIE_NAME, // Cookie name
+        resave: false, // Write to Mongo only when something changed
+        saveUninitialized: false, // Don't save empty sessions (no login = no session)
+        store: MongoStore.create({ mongoUrl: env.MONGODB_URI }), // Where the sessions live
         cookie: {
-            httpOnly: true, // Js cant read the cookie
-            sameSite: "lax", // Only works for same site requests
-            secure: false,  // Allowed over plain http for now TODO: CHANGE TO FLASE AND HTTPS
-            maxAge: 1000 * 60 * 60 * 24 * 7, // ms * sec * min * hours * days
-        }
+            httpOnly: true, // JS can't read the cookie
+            sameSite: "lax", // Sent on same-site requests + top-level GET links, blocked on cross-site POST/fetch (CSRF)
+            secure: env.NODE_ENV === "production", // HTTPS only in production, plain http in dev
+            maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
+        },
     })
-)
-
-//CORS USE
-app.use(cors({origin: env.CLIENT_URL, credentials: true}));
-
-// Disable express header for info (Open source so kinda not needed but meh)
-app.disable("x-powered-by");
-
-// Enable helmet secure headers
-app.use(helmet());
-
-// Use json module
-app.use(json({ limit: "10kb"}));
-
+);
 
 
 // Health check route

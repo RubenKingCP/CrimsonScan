@@ -33,3 +33,5 @@ export function toSeverityCounts(rows: SeverityRow[]): SeverityCounts {
   }
   return counts;
 }
+
+export const SEVERITY_ORDER = { critical: 3, high: 2, medium: 1, low: 0 } as const;

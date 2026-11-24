@@ -19,7 +19,7 @@ findingsRouter.get("/:findingId", requireVerified, async (req, res) => {
     const { findingId } = req.params;
 
     if (!findingId || !mongoose.isValidObjectId(findingId)) {
-        return res.status(404).json({ error: "Finding not found." });
+        return res.status(404).json({ error: "Finding not found." }); 
     }
 
     // Check the finding exists

@@ -48,4 +48,4 @@ export const Scan = mongoose.model("Scan", scanSchema);
 /** One row of the scans list (dashboard + scans table). Matches the .select() in GET /scans. */
 export type ScanListRow = Pick<ScanData, "target" | "type" | "status" | "createdAt" | "counts"> & {
   _id: Types.ObjectId;
-};
+}; 

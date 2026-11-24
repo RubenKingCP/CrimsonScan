@@ -1,13 +1,23 @@
-import { api } from "@/api/client";
+import { apiFetch, apiFetchRequired } from "@/api/client";
 import type { User } from "@/types/user";
 
+/** Response of GET /auth/me. */
+type MeResponse = { readonly user: User };
+
+/**
+ * Loads the logged-in user from the session cookie.
+ * @returns The current user.
+ * @throws {ApiError} 401 if not logged in (no or expired session).
+ */
 export async function getMe(): Promise<User> {
-  const { user } = await api<{ user: User }>("/auth/me");
+  const { user } = await apiFetchRequired<MeResponse>("/auth/me");
   return user;
 }
 
-
-// Calls to endpoint logout TODO: CONNECT TO IT
+/**
+ * Logs out: the server destroys the session and clears the cookie.
+ * Resolves when the server answers 204.
+ */
 export async function logout(): Promise<void> {
-  await api("/auth/logout", { method: "POST" });
+  await apiFetch("/auth/logout", { method: "POST" });
 }

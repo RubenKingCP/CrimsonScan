@@ -5,11 +5,18 @@ import { isSafeUrl } from "../utils/ssrf.js";
 import { Scan, type ScanListRow } from "../model/Scan.js";
 import mongoose from "mongoose";
 import { Finding } from "../model/Finding.js";
+import { SEVERITY_ORDER } from "../utils/severity.js";
 
 
 const scansRouter = Router();
 
 
+/**
+ * POST /scans
+ * Creates a new scan for the logged-in user.
+ * Validates the request body and checks for an existing active scan.
+ * Returns the ID of the newly created scan.
+ */
 scansRouter.post("/", requireVerified, async (req, res) => {
 
     const userId = req.session.userId;
@@ -46,6 +53,12 @@ scansRouter.post("/", requireVerified, async (req, res) => {
     return res.status(201).json({ message: "Scan created successfully", scanId: scan._id });
 })
 
+/** 
+ * GET /scans
+ * Returns a paginated list of scans for the logged-in user.
+ * Each scan includes its target, type, status, creation date, and severity counts.
+ * The response also indicates if there is a next page of results.
+ */
 scansRouter.get("/", requireVerified, async (req, res) => {
     // Validate that the user is authenticated
     const userId = req.session.userId;
@@ -61,7 +74,7 @@ scansRouter.get("/", requireVerified, async (req, res) => {
         return res.status(400).json({ error: result.error.issues[0]?.message });
     }
 
-
+ 
     // Pagination logic
     const rowsPerPage = result.data.limit;
     const page = result.data.page;
@@ -111,8 +124,7 @@ scansRouter.get("/:scanId", requireVerified, async (req, res) => {
     return res.status(404).json({ error: "Scan not found." });
   }
 
-  // Set findings order
-  const SEVERITY_ORDER = { critical: 3, high: 2, medium: 1, low: 0 } as const;
+ 
 
 
   // Get findings for this scan, sorted by severity (critical first) and then by ruleId.
@@ -131,6 +143,11 @@ scansRouter.get("/:scanId", requireVerified, async (req, res) => {
   return res.status(200).json({ scan, findings });
 });
 
+/**
+ * DELETE /scans/:scanId
+ * Deletes a scan and its findings, but only if it belongs to the logged-in user.
+ * A malformed id, a missing scan and someone else's scan all return
+ */
 scansRouter.delete("/:scanId", requireVerified, async (req, res) => {
   const userId = req.session.userId;
   
