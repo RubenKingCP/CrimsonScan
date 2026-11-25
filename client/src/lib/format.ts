@@ -1,3 +1,5 @@
+import { Severity } from "@/types/stats";
+
 const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
 
@@ -25,4 +27,8 @@ export function initials(name: string): string {
 
 export function firstName(name: string): string {
   return name.split(/\s+/)[0] ?? name;
+}
+/** Total of all severity counts, e.g. open findings across critical..low. */
+export function sumCounts(counts: Readonly<Record<Severity, number>>): number {
+  return Object.values(counts).reduce((sum, count) => sum + count, 0);
 }

@@ -3,7 +3,7 @@ import type { LoginInput, SignupInput } from "@/types/auths";
 import type { User } from "@/types/user";
 
 /** Response of GET /auth/me. */
-type MeResponse = { readonly user: User };
+export type MeResponse = { readonly user: User };
 
 /**
  * Loads the logged-in user from the session cookie.
