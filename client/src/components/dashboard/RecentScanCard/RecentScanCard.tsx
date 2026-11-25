@@ -1,28 +1,28 @@
 import Link from "next/link";
-import { formatScanDate } from "@/lib/format";
-import type { ScanSummary } from "@/types/scan";
+import { formatScanDate, sumCounts } from "@/lib/format";
+import type { ScanListRow } from "@/types/scan";
 import styles from "./RecentScanCard.module.css";
 
 const SEVERITIES = [
+  { key: "critical", label: "Critical" },
   { key: "high", label: "High" },
   { key: "medium", label: "Medium" },
   { key: "low", label: "Low" },
 ] as const;
 
-export default function RecentScanCard({ scan }: { scan: ScanSummary }) {
-  const total = scan.counts.high + scan.counts.medium + scan.counts.low;
-  const allSolved = total > 0 && scan.solved === total;
+export default function RecentScanCard({ scan }: { scan: ScanListRow }) {
+  const total = sumCounts(scan.counts);
 
   return (
-    <Link href={`/scans/${scan.id}`} className={styles.card}>
+    <Link href={`/scans/${scan._id}`} className={styles.card}>
       <div className={styles.head}>
-        <span className={styles.site}>{scan.site}</span>
+        <span className={styles.site}>{scan.target}</span>
         <span className={`${styles.pill} ${scan.type === "heavy" ? styles.heavy : styles.light}`}>
           {scan.type === "heavy" ? "Full" : "Quick"}
         </span>
       </div>
-      <time className={styles.date} dateTime={scan.finishedAt}>
-        {formatScanDate(scan.finishedAt)}
+      <time className={styles.date} dateTime={scan.createdAt}>
+        {formatScanDate(scan.createdAt)}
       </time>
 
       <dl className={styles.counts}>
@@ -35,7 +35,7 @@ export default function RecentScanCard({ scan }: { scan: ScanSummary }) {
       </dl>
 
       <p className={styles.solved}>
-        {total === 0 ? "Clean ✓" : `${scan.solved} of ${total} solved${allSolved ? " ✓" : ""}`}
+        {total === 0 ? "Clean ✓" : `${total} ${total === 1 ? "finding" : "findings"}`}
       </p>
     </Link>
   );

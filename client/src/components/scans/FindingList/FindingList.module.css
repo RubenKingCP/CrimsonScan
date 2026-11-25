@@ -1,0 +1,123 @@
+.card {
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.table th {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+  background: #fdfbfb;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.table td {
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+.row {
+  position: relative;
+}
+
+.row:hover {
+  background: var(--crimson-tint);
+}
+
+.rowLink {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.rowLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.rowLink:focus-visible {
+  outline: none;
+}
+
+.row:has(.rowLink:focus-visible) {
+  outline: 2px solid var(--crimson);
+  outline-offset: -2px;
+}
+
+/* severity tag */
+.sev {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 5px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.critical {
+  background: #7a0a27;
+}
+
+.high {
+  background: var(--sev-high);
+}
+
+.medium {
+  background: var(--sev-medium);
+}
+
+.low {
+  background: var(--sev-low);
+}
+
+.where {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* finding status pill */
+.status {
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.open {
+  background: #fdf1e4;
+  color: #a35a12;
+}
+
+.closed {
+  background: #e8f3ec;
+  color: var(--ok);
+}
+
+.ignored {
+  background: #f1eeef;
+  color: var(--muted);
+}
+
+.foot {
+  margin: 0;
+  padding: 14px 20px;
+  color: var(--muted);
+  font-size: 13.5px;
+}

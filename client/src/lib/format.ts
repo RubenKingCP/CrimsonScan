@@ -32,3 +32,27 @@ export function firstName(name: string): string {
 export function sumCounts(counts: Readonly<Record<Severity, number>>): number {
   return Object.values(counts).reduce((sum, count) => sum + count, 0);
 }
+
+const dateTime = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+/**
+ * Formats an ISO date string from the API, e.g. "25 Nov 2026, 14:20".
+ *
+ * The API sends dates as JSON strings (JSON has no Date type), so the
+ * client must turn them back into a Date before formatting.
+ * Returns "—" for an invalid string instead of "Invalid Date".
+ *
+ * @param iso - ISO 8601 date string, e.g. scan.createdAt
+ * @returns human-readable date and time
+ */
+export function formatDate(iso: string): string {
+  const date: Date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "—";
+  return Number.isNaN(date.getTime()) ? "—" : dateTime.format(date);
+}

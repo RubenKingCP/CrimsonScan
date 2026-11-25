@@ -78,6 +78,9 @@
   color: var(--muted);
 }
 
+.critical {
+  color: var(--sev-critical);
+}
 .high {
   color: var(--sev-high);
 }

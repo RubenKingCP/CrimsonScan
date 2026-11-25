@@ -1,0 +1,52 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.queued {
+  background: #f1eeef;
+  color: var(--muted);
+}
+
+.running {
+  background: #eef3fb;
+  color: #2c5a9a;
+}
+
+/* pulsing dot so a running scan "looks alive" */
+.running::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.done {
+  background: #e8f3ec;
+  color: var(--ok);
+}
+
+.failed {
+  background: var(--crimson-tint);
+  color: var(--crimson);
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .running::before {
+    animation: none;
+  }
+}
