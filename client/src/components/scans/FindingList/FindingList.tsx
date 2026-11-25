@@ -53,7 +53,7 @@ export default function FindingList({ scanId, findings }: FindingListProps): Rea
               </td>
               <td>
                 {/* stretched link, same trick as the scans table */}
-                <Link href={`/scans/${scanId}/findings/${f._id}`} className={styles.rowLink}>
+                <Link href={`/findings/${f._id}`} className={styles.rowLink}>
                   {f.title}
                 </Link>
               </td>

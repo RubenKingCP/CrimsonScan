@@ -23,7 +23,7 @@ findingsRouter.get("/:findingId", requireVerified, async (req, res) => {
     }
 
     // Check the finding exists
-    const finding = await Finding.findById({ findingId }).lean();
+    const finding = await Finding.findById( findingId ).lean();
     if (!finding) {
         return res.status(404).json({ error: "Finding not found." });
     }
