@@ -75,3 +75,13 @@ export async function resetPassword(token: string, password: string): Promise<vo
         body: { token, newPassword: password },
       });
 }
+
+/**
+ * Send reset password email
+ */
+export async function sendResetPasswordEmail(email: string): Promise<void> {
+  await apiFetch("/auth/forgot-password", {
+        method: "POST",
+        body: { email },
+      });
+}

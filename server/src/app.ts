@@ -20,7 +20,7 @@ import authRouter from "./routes/auth/index.js";
 import scansRouter from "./routes/scans.js";
 import findingsRouter from "./routes/findings.js";
 import statsRouter from "./routes/stats.js";
-
+import passwordRouter from "./routes/auth/password.js";
 
 // Express definition
 const app = express();
@@ -66,6 +66,9 @@ app.use("/findings", findingsRouter);
 
 // Stast router
 app.use("/stats", statsRouter);
+
+// Password router
+app.use("/auth", passwordRouter);
 
 // Error handler
 app.use(errorHandler);

@@ -2,6 +2,15 @@ import { Scan, type ScanDocument } from "../model/Scan.js";
 import { Finding } from "../model/Finding.js";
 import { runNuclei } from "./nuclei.js";
 
+
+
+// Types
+type MarkedStatus = "open" | "closed" | "ignored";
+
+/** "Same problem at the same place" across two scans. */
+function findingKey(f: { readonly ruleId: string; readonly url: string }): string {
+  return `${f.ruleId}::${f.url}`;
+}
 /**
  * Atomically claims the oldest pending scan and marks it in_progress.
  * Atomic = find + update in ONE database operation, so two runners
@@ -14,6 +23,54 @@ export async function claimNextScan(): Promise<ScanDocument | null> {
     { $set: { status: "in_progress", startedAt: new Date() } },
     { sort: { createdAt: 1 }, returnDocument: "after" }
   ).exec();
+}
+
+/**
+ * After a successful scan: copy closed/ignored marks from older scans of the
+ * same user + target + type onto the new findings, then delete the older scans.
+ * Order matters: copy BEFORE deleting, and delete findings BEFORE scans.
+ */
+async function replaceOlderScans(scan: ScanDocument): Promise<void> {
+  const older = await Scan.find(
+    {
+      userId: scan.userId,
+      target: scan.target,
+      type: scan.type,
+      status: { $in: ["failed", "completed"] },
+      _id: { $ne: scan._id },
+    },
+    { _id: 1 }
+  ).lean();
+  if (older.length === 0) return;
+
+  const olderIds = older.map((s) => s._id);
+
+  // 1) Old marks, oldest first, so a newer mark overwrites an older one in the Map.
+  const oldMarked = await Finding.find(
+    { scanId: { $in: olderIds }, status: { $in: ["closed", "ignored"] } },
+    { ruleId: 1, url: 1, status: 1 }
+  )
+    .sort({ createdAt: 1 })
+    .lean<{ ruleId: string; url: string; status: MarkedStatus }[]>();
+
+  const marks: ReadonlyMap<string, MarkedStatus> = new Map(
+    oldMarked.map((f): [string, MarkedStatus] => [findingKey(f), f.status])
+  );
+  // 2) The new scan's findings that match a mark get that status.
+  const fresh = await Finding.find({ scanId: scan._id }, { _id: 1, ruleId: 1, url: 1 }).lean();
+
+  const ops = fresh.flatMap((f) => {
+    const mark: MarkedStatus | undefined = marks.get(findingKey(f));
+    return mark === undefined
+      ? []
+      : [{ updateOne: { filter: { _id: f._id }, update: { $set: { status: mark } } } }];
+  });
+  if (ops.length > 0) {
+    await Finding.bulkWrite(ops);
+  }
+  // 3) Delete old findings first, then the old scans.
+  await Finding.deleteMany({ scanId: { $in: olderIds } });
+  await Scan.deleteMany({ _id: { $in: olderIds } });
 }
 
 /**
@@ -56,28 +113,13 @@ export async function processScan(scan: ScanDocument): Promise<void> {
     }
   }
 
-  // CHECK if the scan is completed
-  if (scan.status !== "completed")  return;
+  // Cleanup: copy closed/ignored marks from older scans, then delete the old scans.
+  if (scan.status !== "completed") return;
 
-  // Clean up earlier failed attempts for this target, now that one succeeded.
   try {
-    const oldFailed = await Scan.find(
-      {
-        userId: scan.userId,
-        target: scan.target,
-        status: "failed",
-        createdAt: { $lt: scan.createdAt }, // only failures OLDER than this success
-      },
-      { _id: 1 }
-    ).lean();
-
-    if (oldFailed.length > 0) {
-      const ids = oldFailed.map((s) => s._id);
-      await Finding.deleteMany({ scanId: { $in: ids } });
-      await Scan.deleteMany({ _id: { $in: ids } });
-    }
+    await replaceOlderScans(scan);
   } catch (err) {
-    console.error("[runner] failed-scan cleanup error:", err);
+    console.error(`[runner] cleanup for scan ${scan._id} failed:`, err); // never fail a good scan
   }
 }
 

@@ -70,3 +70,5 @@ passwordRouter.post("/reset-password", resetLimiter, async (req, res) => {
 
     return res.status(200).json({ message: "Password reset successfully." });
 });
+
+export default passwordRouter;

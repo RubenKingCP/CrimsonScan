@@ -3,8 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import VerifyCard from "@/components/auth/VerifyCard";
-import { api, ApiError } from "@/api/client";
 import styles from "./ForgotPassword.module.css";
+import { ApiError } from "@/api/error";
+import { sendResetPasswordEmail } from "@/api/auth";
 
 // /forgot-password: ask for an email, then always show "check your inbox".
 // The server answers the same 200 whether the account exists or not,
@@ -29,7 +30,7 @@ export default function ForgotPassword() {
     setError("");
 
     try {
-      await api("/auth/forgot-password", { method: "POST", body: { email: value } });
+      await sendResetPasswordEmail(value);
       setSentTo(value);
     } catch (err) {
       // ApiError = the server answered: 400 (bad email) or 429 (too many requests).
