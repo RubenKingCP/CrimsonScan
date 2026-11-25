@@ -108,6 +108,12 @@
   cursor: wait;
 }
 
+.error {
+  margin: 4px 12px 8px;
+  font-size: 0.8rem;
+  color: var(--danger, --crimson);
+}
+
 @media (max-width: 720px) {
   .who {
     display: none;

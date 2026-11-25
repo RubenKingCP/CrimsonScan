@@ -5,7 +5,8 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import styles from "./LoginForm.module.css";
-import { api, ApiError } from "@/api/client";
+import { login } from "@/api/auth";
+import { ApiError } from "@/api/error"
 
 // Messages for /login?error=... (used later, when GitHub / Google login can fail)
 const urlErrors: Record<string, string> = {
@@ -58,32 +59,25 @@ export default function LoginForm() {
     }
     setError("");
     setLoading(true);
-
+    const trimmedEmail = email.trim();
     // Backend login api call
     try {
-      await api("/auth/login", {
-        method: "POST",
-        body: {
-          email: email.trim(),
-          password: password
-        }
-      });
+      
+
+      await login({ email: trimmedEmail, password });
 
       router.push(safeNext(params.get("next")));
     } catch (err) {
+      setLoading(false);
       if ( err instanceof ApiError && err.status === 403) {
-        // Send the user to veirfy page
-        router.push(`/verify-email?email=${encodeURIComponent(email.trim())}&from=login`);
-      } else if (err instanceof Error) {
+        // Send the user to verify page
+        router.push(`/verify-email?email=${encodeURIComponent(trimmedEmail)}&from=login`);
+      } else if (err instanceof ApiError) {
         setError(err.message);
       } else {
         setError("Something went wrong with the login! Please try again!")
       }
-    } finally {
-       setLoading(false);
-    }
-
-
+    } 
   }
 
   return (

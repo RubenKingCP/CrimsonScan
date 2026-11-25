@@ -8,19 +8,24 @@ import { initials } from "@/lib/format";
 import styles from "./ProfileMenu.module.css";
 import { User } from "@/types/user";
 
-export default function ProfileMenu({user}: {user: User}) {
+
+type ProfileMenuProps = { readonly user: User };
+
+
+export default function ProfileMenu({ user }: ProfileMenuProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
   // Close on click outside or Escape.
   useEffect(() => {
     if (!open) return;
-    const onClick = (e: MouseEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    const onClick = (e: MouseEvent): void => {
+      if (e.target instanceof Node && !rootRef.current?.contains(e.target)) setOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => {
+    const onKey = (e: KeyboardEvent): void => {
       if (e.key === "Escape") setOpen(false);
     };
     document.addEventListener("mousedown", onClick);
@@ -31,14 +36,22 @@ export default function ProfileMenu({user}: {user: User}) {
     };
   }, [open]);
 
-  async function handleLogout() {
+  /** Logs out; on failure stays on the page so the user knows the session is still active. */
+  async function handleLogout(): Promise<void> {
     setLoggingOut(true);
+    setLogoutError(null);
+
     try {
       await logout(); // POST /auth/logout -> 204
-    } finally {
-      router.replace("/login");
-      router.refresh(); // refresh the layout so it doesn't show the old user
+    } catch {
+      // Session may still be valid on the server: don't pretend we logged out
+      setLoggingOut(false);
+      setLogoutError("Logout failed. Please try again.");
+      return;
     }
+
+    router.replace("/login"); // replace: Back won't return to the dashboard
+    router.refresh();         // re-render layouts so the old user disappears
   }
 
   return (
@@ -51,7 +64,7 @@ export default function ProfileMenu({user}: {user: User}) {
         aria-expanded={open}
       >
         <span className={styles.avatar} aria-hidden="true">
-          {user ? initials(user.name) : ""}
+          {initials(user.name)}
         </span>
         <span className={styles.who}>
           <span className={styles.name}>{user?.name ?? "…"}</span>
@@ -83,6 +96,9 @@ export default function ProfileMenu({user}: {user: User}) {
             disabled={loggingOut}
           >
             {loggingOut ? "Logging out…" : "Log out"}
+            {logoutError && (
+            <p className={styles.error} role="alert">{logoutError}</p>
+          )}
           </button>
         </div>
       )}

@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import styles from "./ResendEmailButton.module.css";
-import { api, ApiError } from "@/api/client";
+import { ApiError } from "@/api/error";
+import { resendVerificationEmail } from "@/api/auth";
 
 const COOLDOWN_MS = 60 * 1000; // client-side wait between clicks (the server limiter is the real guard)
 
@@ -42,10 +43,7 @@ export default function ResendEmailButton({ email, startOnCooldown = true }: Pro
     setMessage("");
 
     try {
-      await api("/auth/resend-verification", {
-        method: "POST",
-        body: { email },
-      });
+      await resendVerificationEmail(email);
       setMessage(SENT_MESSAGE);
       setReadyAt(Date.now() + COOLDOWN_MS);
     } catch (err) {

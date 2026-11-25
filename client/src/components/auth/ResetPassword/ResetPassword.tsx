@@ -3,8 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import VerifyCard from "@/components/auth/VerifyCard";
-import { api, ApiError } from "@/api/client";
+import { ApiError } from "@/api/error";
 import styles from "./ResetPassword.module.css";
+import { resetPassword } from "@/api/auth";
 
 // Keep in sync with the server's password rule (signup schema).
 const MIN_PASSWORD = 10;
@@ -50,10 +51,7 @@ export default function ResetPassword({ token }: Props) {
     setError("");
 
     try {
-      await api("/auth/reset-password", {
-        method: "POST",
-        body: { token, newPassword: password },
-      });
+      await resetPassword(token, password);
       setStatus("done");
     } catch (err) {
       if (err instanceof ApiError && err.status === 400 && err.message === INVALID_LINK) {

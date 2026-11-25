@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import PasswordRules, { MIN_PASSWORD } from "@/components/auth/PasswordRules";
 import styles from "./SignupForm.module.css";
-import { api } from "@/api/client";
+import { signup } from "@/api/auth";
+import { SignupInput } from "@/types/auths";
 
 // UI only for now: validates on the client and moves to /verify-email. No backend call yet.
 export default function SignupForm() {
@@ -39,12 +40,12 @@ export default function SignupForm() {
 
     // Backend signup call
     try {
-      await api("/auth/signup", {
-        method: "POST",
-        body: { name: name.trim(), email: email.trim(), password}
-      })
 
-      router.push(`/verify-email?email=${encodeURIComponent(email.trim())}&from=signup`);
+      const trimmedEmail = email.trim();
+
+      await signup({name: name.trim(), email: trimmedEmail, password});
+
+      router.push(`/verify-email?email=${encodeURIComponent(trimmedEmail)}&from=signup`);
     } catch (err) {
       if (err instanceof Error) {
         setError(err.message);

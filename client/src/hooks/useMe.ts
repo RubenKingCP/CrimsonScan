@@ -1,32 +1,49 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { getMe } from "@/api/auth";
-import { ApiError } from "@/api/client";
+import { ApiError } from "@/api/error";
 import type { User } from "@/types/user";
 
+/** Every state the session check can be in. `status` tells TS which fields exist. */
+export type MeState =
+  | { readonly status: "loading" }
+  | { readonly status: "authed"; readonly user: User }
+  | { readonly status: "guest" }   // 401: redirecting to /login
+  | { readonly status: "error" };  // network/server problem: don't redirect
+
 /**
- * Loads the logged-in user (GET /auth/me).
- * No session (401) -> redirect to /login.
+ * Loads the logged-in user (GET /auth/me) once.
+ * On 401 redirects to /login?next=<current path>.
  */
-export function useMe() {
+export function useMe(): MeState {
   const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const pathname: string = usePathname();
+  const [state, setState] = useState<MeState>({ status: "loading" });
 
   useEffect(() => {
     let cancelled = false;
+
     getMe()
-      .then((u) => !cancelled && setUser(u))
-      .catch((err) => {
-        if (!cancelled && err instanceof ApiError && err.status === 401) router.replace("/login");
+      .then((user: User) => {
+        if (cancelled) return;
+          setState({ status: "authed", user });
       })
-      .finally(() => !cancelled && setLoading(false));
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        if (err instanceof ApiError && err.status === 401) {
+          setState({ status: "guest" });
+          router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+        } else {
+          setState({ status: "error" });
+        }
+      });
+
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, [router, pathname]);
 
-  return { user, loading };
+  return state;
 }

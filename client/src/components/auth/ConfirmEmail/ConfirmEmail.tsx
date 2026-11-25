@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import VerifyCard from "@/components/auth/VerifyCard";
 import ResendEmailButton from "@/components/auth/ResendEmailButton";
-import { api, ApiError } from "@/api/client";
 import styles from "./ConfirmEmail.module.css";
+import { verifyEmail } from "@/api/auth";
+import { ApiError } from "@/api/error"
 
 type Status = "idle" | "verifying" | "verified" | "invalid" | "error";
 
@@ -27,10 +28,7 @@ export default function ConfirmEmail() {
     setStatus("verifying");
 
     try {
-      await api("/auth/verify-email", {
-        method: "POST",
-        body: { token },
-      });
+      await verifyEmail(token);
       setStatus("verified");
     } catch (err) {
       // ApiError = the server answered (400 → unknown, used or expired token).

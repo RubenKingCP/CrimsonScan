@@ -61,7 +61,7 @@ sessionRouter.post("/signup", signupLimiter, async (req, res) => {
     } catch (error) {
         // Duplicate accoutn error
         if (error instanceof mongoose.mongo.MongoServerError && error.code === 11000) {
-            res.status(409).json({ message: "An account with this email already exists!" });
+            res.status(409).json({ error: "An account with this email already exists!" });
         } else
             throw error;
     }
@@ -72,7 +72,7 @@ sessionRouter.post("/login", loginLimiter, async (req, res) => {
     const result = loginSchema.safeParse(req.body);
 
     if (!result.success) {
-        return res.status(400).json({ message: result.error.issues[0]?.message });
+        return res.status(400).json({ error: result.error.issues[0]?.message });
     }
 
     // Get password form body
@@ -84,7 +84,7 @@ sessionRouter.post("/login", loginLimiter, async (req, res) => {
     if (!user || !user.passwordHash) {
         // Dummy data verify password for secuirty bcrypt slow use
         await verifyPassword(password, DUMMY_HASH);
-        return res.status(401).json({ message: INVALID_LOGIN });
+        return res.status(401).json({ error: INVALID_LOGIN });
     }
 
     // Get matching password status
@@ -92,12 +92,12 @@ sessionRouter.post("/login", loginLimiter, async (req, res) => {
 
     // Password check with no info
     if (!passed) {
-        return res.status(401).json({ message: INVALID_LOGIN })
+        return res.status(401).json({ error: INVALID_LOGIN })
     }
 
     // Check if user is verified
     if (!user.emailVerified)
-        return res.status(403).json({ message: "Please verify your email first." })
+        return res.status(403).json({ error: "Please verify your email first." })
     // Regenerate session
     await regenerateSession(req);
 
@@ -144,7 +144,7 @@ sessionRouter.get("/me", requireAuth, async (req, res) => {
 
     //keeps TS honest but already checked from requireAuth
     if (!userId) {
-        return res.status(401).json({ message: "Please log in." });
+        return res.status(401).json({ error: "Please log in." });
     }
 
     // Find user in database based on userId
@@ -153,7 +153,7 @@ sessionRouter.get("/me", requireAuth, async (req, res) => {
     // No user (deleted account or old session) → end the session and stop
     if (!user || user.sessionVersion !== sessionVersion) {
         await destroySession(req);                                   
-        return res.status(401).json({ message: "Please log in." });  
+        return res.status(401).json({ error: "Please log in." });  
     }
 
     // ← no more ?. : after the return above, TS knows user exists
