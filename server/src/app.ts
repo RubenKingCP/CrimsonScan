@@ -25,6 +25,9 @@ import passwordRouter from "./routes/auth/password.js";
 // Express definition
 const app = express();
 
+// trust 1 hop (cloudflared): real https + client IP for secure cookies and rate limit
+app.set("trust proxy", 1); 
+
 // Enable helmet secure headers (also removes x-powered-by)
 app.use(helmet());
 
