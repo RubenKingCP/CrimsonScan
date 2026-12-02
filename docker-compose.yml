@@ -1,4 +1,3 @@
-# docker-compose.yml  (repo root, next to client/ and server/)
 services:
   api:
     build:
@@ -7,9 +6,23 @@ services:
     # Secrets/config come from server/.env at RUN time (not baked into the image).
     env_file: ./server/.env
     environment:
+      # Wins over env_file: inside the container Nuclei lives here.
       NUCLEI_PATH: /usr/local/bin/nuclei
-    # Only this machine can reach port 4000. On the VM, Caddy (HTTPS) is the
-    # only thing exposed to the internet and forwards to 127.0.0.1:4000.
+    # Localhost only, for debugging (curl http://127.0.0.1:4000/health).
+    # Public traffic never uses this port: it arrives through cloudflared.
     ports:
       - "127.0.0.1:4000:4000"
+    restart: unless-stopped
+
+  cloudflared:
+    # Outbound-only tunnel to Cloudflare: api.rubenking.me -> http://api:4000
+    image: cloudflare/cloudflared:latest
+    profiles: ["prod"]
+    command: tunnel --no-autoupdate run
+    environment:
+      # Read by Compose from the ROOT .env (next to this file), never committed.
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    depends_on:
+      api:
+        condition: service_healthy
     restart: unless-stopped
