@@ -20,20 +20,13 @@ function cweNumber(cweId: string): string {
 
 /** One finding: what's wrong, how to fix it, where, and its status buttons. */
 export default async function FindingPage({ params }: FindingPageProps) {
-  // TODO 1: await params and take the id out of it
-    const { id } = await params;
-  // TODO 2: load the finding with the SERVER getFinding (typed Finding | null)
+  const { id } = await params;
   const finding: Finding | null = await getFinding(id);
 
-  // TODO 3: if there is no finding, show the 404 page
   // (after this line TS must know finding is not null)
   if (finding === null) {
     notFound();
   }
-
-  // TODO 4: nothing to write, just understand it: the scan link comes from finding.scanId,
-  // because this URL no longer contains the scan id.
-
   return (
     <div className={styles.page}>
       <nav className={styles.crumbs} aria-label="Breadcrumb">

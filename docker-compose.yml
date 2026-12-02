@@ -1,0 +1,15 @@
+# docker-compose.yml  (repo root, next to client/ and server/)
+services:
+  api:
+    build:
+      context: ./server
+    image: crimsonscan-api
+    # Secrets/config come from server/.env at RUN time (not baked into the image).
+    env_file: ./server/.env
+    environment:
+      NUCLEI_PATH: /usr/local/bin/nuclei
+    # Only this machine can reach port 4000. On the VM, Caddy (HTTPS) is the
+    # only thing exposed to the internet and forwards to 127.0.0.1:4000.
+    ports:
+      - "127.0.0.1:4000:4000"
+    restart: unless-stopped

@@ -1,0 +1,93 @@
+/* client/src/app/(app)/profile/page.module.css */
+.page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 28px 32px 48px;
+}
+ 
+.title {
+  margin: 0 0 20px;
+  font-size: 24px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+ 
+.card {
+  margin-bottom: 14px;
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+ 
+.h2 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+ 
+.text {
+  margin: 0 0 14px;
+  line-height: 1.6;
+}
+ 
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+ 
+.avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--crimson-tint);
+  color: var(--crimson);
+  font-size: 16px;
+  font-weight: 700;
+}
+ 
+.who {
+  min-width: 0;
+}
+ 
+.name {
+  margin: 0 0 2px;
+  font-size: 16px;
+  font-weight: 600;
+}
+ 
+.email {
+  margin: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+ 
+.button {
+  display: inline-block;
+  padding: 8px 14px;
+  border: 1px solid var(--crimson);
+  border-radius: var(--radius);
+  color: var(--crimson);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+ 
+.button:hover,
+.button:focus-visible {
+  background: var(--crimson-tint);
+}
+ 
+@media (max-width: 640px) {
+  .page {
+    padding: 20px 16px 40px;
+  }
+}
+ 

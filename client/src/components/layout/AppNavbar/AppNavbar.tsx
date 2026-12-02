@@ -9,7 +9,6 @@ import { User } from "@/types/user";
 const LINKS = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/scans", label: "Scans" },
-  { href: "/sites", label: "Sites" },
   { href: "/learn", label: "OWASP guide" },
 ];
 

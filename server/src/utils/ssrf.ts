@@ -13,7 +13,7 @@ blocker.addSubnet("192.168.0.0", 16, "ipv4");
 // NEW: link-local, where cloud metadata (169.254.169.254) lives
 blocker.addSubnet("169.254.0.0", 16, "ipv4");
 // Tailscale / CGNAT
-// blocker.addSubnet("100.64.0.0", 10, "ipv4");
+blocker.addSubnet("100.64.0.0", 10, "ipv4");
 
 // IPv6: loopback, private, link-local
 blocker.addSubnet("::1", 128, "ipv6");

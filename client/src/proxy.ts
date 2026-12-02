@@ -1,10 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 // Must match `name:` in the Express session config (server/src/app.ts)
-const SESSION_COOKIE = "crimsonscan_sid";
+const SESSION_COOKIE = "crimsonscan.sid";
 
 // Pages anyone can open without logging in
-const PUBLIC_PATHS = ["/", "/login", "/signup", "/verify-email", "/forgot-password", "/reset-password", "/auth/github/callback", "/auth/google/callback", "/auth/github", "/auth/google"];
+const PUBLIC_PATHS = ["/", "/login", "/signup", "/verify-email", "/forgot-password", "/reset-password", "/auth/github/callback", "/auth/google/callback", "/auth/github", "/auth/google", "/learn"];
 
 // "/" must match exactly, otherwise every path would count as public.
 // Others also cover sub-pages, e.g. /verify-email/confirm

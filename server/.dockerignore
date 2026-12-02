@@ -1,0 +1,19 @@
+# server/.dockerignore
+
+# rebuilt inside the image
+node_modules
+dist
+
+# SECRETS: never bake them into an image (anyone with the image could read them)
+.env
+.env.*
+!.env.example
+requests.http
+
+# not needed at runtime
+.git
+.gitignore
+*.log
+coverage
+Dockerfile
+.dockerignore

@@ -80,13 +80,6 @@ export default function ProfileMenu({ user }: ProfileMenuProps) {
           <Link href="/profile" className={styles.item} role="menuitem">
             My profile
           </Link>
-          <Link href="/settings/accounts" className={styles.item} role="menuitem">
-            Connected accounts
-            <span className={styles.hint}>GitHub — · Google —</span>
-          </Link>
-          <Link href="/settings" className={styles.item} role="menuitem">
-            Settings
-          </Link>
           <div className={styles.divider} />
           <button
             type="button"

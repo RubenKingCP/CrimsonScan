@@ -8,6 +8,7 @@ import { createScan } from "@/api/scans";
 import { ApiError } from "@/api/error";
 import type { ScanType } from "@/types/scan";
 import styles from "./NewScanForm.module.css";
+import type { ReactElement } from "react";
 
 type ScanOption = {
   readonly value: ScanType;
@@ -30,7 +31,7 @@ const SCAN_OPTIONS: readonly ScanOption[] = [
     time: "~10–20 min",
     description: "OWASP ZAP · crawls the whole site and tests for SQLi, XSS and more.",
   },
-] as const;
+];
 
 const GENERIC_ERROR = "Something went wrong. Please try again." as const;
 
@@ -44,6 +45,9 @@ export default function NewScanForm(): React.JSX.Element {
   const [loading, setLoading] = useState<boolean>(false);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>): Promise<void> {
+    
+    if (!allowed) return;
+    
     e.preventDefault(); // stop the browser's full-page form POST
     setError(null);
     setLoading(true);
@@ -54,7 +58,7 @@ export default function NewScanForm(): React.JSX.Element {
 
     try {
       // 201 -> { message, scanId }
-      const { scanId } = await createScan( url, type );
+      const { scanId } = await createScan(url, type);
       // Do NOT setLoading(false) here: the button stays disabled
       // while Next navigates, so the user can't double-submit.
       router.push(`/scans/${scanId}`);
