@@ -50,6 +50,8 @@ app.use(
             sameSite: "lax", // Sent on same-site requests + top-level GET links, blocked on cross-site POST/fetch (CSRF)
             secure: env.NODE_ENV === "production", // HTTPS only in production, plain http in dev
             maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
+            ...(env.COOKIE_DOMAIN ? {
+                domain: env.COOKIE_DOMAIN } : {}),
         },
     })
 );

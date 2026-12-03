@@ -1,3 +1,6 @@
+// server/src/config/env.ts
+const errors: string[] = []; // collect every problem, throw once at the end
+
 /** Parses SERVER_PORT; defaults when unset, records an error if invalid. */
 function getPort(value: string | undefined, defaultPort: number = 4000): number {
     if (value === undefined || value.trim() === "") return defaultPort;
@@ -9,9 +12,6 @@ function getPort(value: string | undefined, defaultPort: number = 4000): number 
     }
     return port;
 }
-
-
-const errors: string[] = []; // collect every problem, throw once at the end
 
 /** Reads a required env var; records an error if it's missing or blank. */
 function requireVar(name: string): string {
@@ -50,6 +50,29 @@ function getNodeEnv(): NodeEnv {
     return isNodeEnv(value) ? value : "development";
 }
 
+/**
+ * Reads COOKIE_DOMAIN (e.g. ".rubenking.me") so the session cookie is shared
+ * between api.* and app.*. Optional in dev (localhost = host-only cookie),
+ * required in production. Must be a bare domain: no scheme, port or path.
+ */
+function getCookieDomain(nodeEnv: NodeEnv): string | undefined {
+    const value: string | undefined = process.env.COOKIE_DOMAIN?.trim();
+    if (value === undefined || value === "") {
+        if (nodeEnv === "production") {
+            errors.push("COOKIE_DOMAIN must be set in production (e.g. .rubenking.me)");
+        }
+        return undefined;
+    }
+    if (!/^\.?[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(value)) {
+        errors.push(`COOKIE_DOMAIN must be a bare domain like ".rubenking.me", got "${value}"`);
+        return undefined;
+    }
+    return value;
+}
+
+// NODE_ENV first: other checks depend on it
+const nodeEnv: NodeEnv = getNodeEnv();
+
 // Session secret: required + at least 32 chars
 const sessionSecret: string = requireVar("SESSION_SECRET");
 if (sessionSecret !== "" && sessionSecret.length < 32) {
@@ -67,13 +90,14 @@ export const env = {
     MONGODB_URI: requireVar("MONGODB_URI"),
     SESSION_SECRET: sessionSecret,
     COOKIE_NAME: requireVar("COOKIE_NAME"),
+    COOKIE_DOMAIN: getCookieDomain(nodeEnv), // string | undefined
     GITHUB_CLIENT_ID: requireVar("GITHUB_CLIENT_ID"),
     GITHUB_CLIENT_SECRET: requireVar("GITHUB_CLIENT_SECRET"),
     GITHUB_REDIRECT_URI: `${serverUrl}/auth/github/callback`,
     RESEND_API_KEY: requireVar("RESEND_API_KEY"),
     MAIL_FROM: requireVar("MAIL_FROM"),
     NUCLEI_PATH: requireVar("NUCLEI_PATH"),
-    NODE_ENV: getNodeEnv(),
+    NODE_ENV: nodeEnv,
 } as const;
 
 // Fail once with every problem, so the .env is fixed in one go
