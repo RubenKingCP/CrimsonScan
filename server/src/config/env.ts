@@ -82,6 +82,30 @@ if (sessionSecret !== "" && sessionSecret.length < 32) {
 // Server url first, the GitHub callback is built from it
 const serverUrl: string = requireUrl("SERVER_URL");
 
+/**
+ * Reads SCAN_ALLOWLIST: comma-separated bare hostnames (e.g. "demo.owasp-juice.shop").
+ * Empty/unset in production is an error (would block every scan or, worse, tempt a bypass).
+ */
+function getScanAllowlist(nodeEnv: NodeEnv): ReadonlySet<string> {
+  const raw: string = process.env.SCAN_ALLOWLIST?.trim() ?? "";
+  const hosts: string[] = raw
+    .split(",")
+    .map((h: string): string => h.trim().toLowerCase())
+    .filter((h: string): boolean => h !== "");
+
+  for (const host of hosts) {
+    if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host)) {
+      errors.push(`SCAN_ALLOWLIST entry must be a bare hostname, got "${host}"`);
+    }
+  }
+  if (hosts.length === 0 && nodeEnv === "production") {
+    errors.push("SCAN_ALLOWLIST must list at least one hostname in production");
+  }
+  return new Set(hosts);
+}
+
+const scanAllowlist: ReadonlySet<string> = getScanAllowlist(nodeEnv);
+
 /** Validated server config. Read once at boot; throws listing every problem. */
 export const env = {
     SERVER_PORT: getPort(process.env.SERVER_PORT),
@@ -98,6 +122,7 @@ export const env = {
     MAIL_FROM: requireVar("MAIL_FROM"),
     NUCLEI_PATH: requireVar("NUCLEI_PATH"),
     NODE_ENV: nodeEnv,
+    scanAllowlist,
 } as const;
 
 // Fail once with every problem, so the .env is fixed in one go
