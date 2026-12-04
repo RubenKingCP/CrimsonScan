@@ -28,6 +28,14 @@ export async function generateMetadata({ params }: LearnCategoryPageProps): Prom
   return { title: category ? `${category.code} ${category.name} · OWASP guide` : "OWASP guide" };
 }
 
+/** Pre-renders one page per OWASP category at build time (SSG). */
+export function generateStaticParams(): readonly { slug: string }[] {
+  return OWASP_TOP_10.map((category: OwaspCategory) => ({ slug: category.slug }));
+}
+
+/** Any slug not returned above -> 404 instead of rendering on demand. */
+export const dynamicParams = false;
+
 /** /learn/[slug]: one OWASP Top 10 category with examples and prevention tips. */
 export default async function LearnCategoryPage({ params }: LearnCategoryPageProps): Promise<ReactElement> {
   const { slug } = await params;

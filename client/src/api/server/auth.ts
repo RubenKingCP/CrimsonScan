@@ -8,6 +8,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { API_URL } from "@/api/client";
 import type { User } from "@/types/user";
+import { SESSION_COOKIE } from "@/lib/session";
 
 /** Response of GET /auth/me. */
 type MeResponse = { readonly user: User };
@@ -29,6 +30,9 @@ function isMeResponse(x: unknown): x is MeResponse {
 export const getMe = cache(async (): Promise<User | null> => {
   const cookieStore = await cookies();
 
+  // No session cookie -> not logged in; skip the network round trip
+  if (!cookieStore.has(SESSION_COOKIE)) return null;
+  
   const res: Response = await fetch(`${API_URL}/auth/me`, {
     headers: { cookie: cookieStore.toString() },
     cache: "no-store", // never cache auth

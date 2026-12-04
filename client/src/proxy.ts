@@ -1,7 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-
-// Must match `name:` in the Express session config (server/src/app.ts)
-const SESSION_COOKIE = "crimsonscan.sid";
+import { SESSION_COOKIE } from "./lib/session";
 
 // Pages anyone can open without logging in
 const PUBLIC_PATHS = ["/", "/login", "/signup", "/verify-email", "/forgot-password", "/reset-password", "/auth/github/callback", "/auth/google/callback", "/auth/github", "/auth/google", "/learn"];
