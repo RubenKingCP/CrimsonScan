@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: LearnCategoryPageProps): Prom
 }
 
 /** Pre-renders one page per OWASP category at build time (SSG). */
-export function generateStaticParams(): readonly { slug: string }[] {
+export function generateStaticParams(): { slug: string }[] {
   return OWASP_TOP_10.map((category: OwaspCategory) => ({ slug: category.slug }));
 }
 
