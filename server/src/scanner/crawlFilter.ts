@@ -43,13 +43,15 @@ function fillEmptyParams(url: URL): void {
 /**
  * Cleans the raw output of katana before it goes to `nuclei -dast`:
  * drops invalid URLs, other hosts, non-http(s), websocket and template URLs,
- * fills empty query params, removes the #hash, dedupes and caps the result.
+ * fills empty query params, removes the #hash and dedupes.
+ * URLs WITH query params come first, because only they give DAST something
+ * to fuzz; the cap is applied last so they are never cut by plain pages.
  * The target itself must already have passed the SSRF + allowlist checks;
  * keeping only its hostname means no extra check per URL is needed.
  *
  * @param targetUrl - The validated scan target.
  * @param rawUrls - Lines printed by katana.
- * @returns At most MAX_DAST_URLS unique URLs on the target's host.
+ * @returns At most MAX_DAST_URLS unique URLs on the target's host, params first.
  */
 export function filterCrawledUrls(
   targetUrl: string,
@@ -58,11 +60,10 @@ export function filterCrawledUrls(
   const target = tryParseUrl(targetUrl);
   if (target === null) return [];
 
-  const seen = new Set<string>();
+  const withParams = new Set<string>();
+  const withoutParams = new Set<string>();
 
   for (const raw of rawUrls) {
-    if (seen.size >= MAX_DAST_URLS) break;
-
     const url = tryParseUrl(raw.trim());
     if (url === null) continue;
     if (!ALLOWED_PROTOCOLS.has(url.protocol)) continue;
@@ -71,8 +72,10 @@ export function filterCrawledUrls(
 
     fillEmptyParams(url);
     url.hash = "";
-    seen.add(url.href);
+
+    if (url.search === "") withoutParams.add(url.href);
+    else withParams.add(url.href);
   }
 
-  return [...seen];
+  return [...withParams, ...withoutParams].slice(0, MAX_DAST_URLS);
 }
