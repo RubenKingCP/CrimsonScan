@@ -1,6 +1,6 @@
 import { Scan, type ScanDocument } from "../model/Scan.js";
 import { Finding } from "../model/Finding.js";
-import { runNuclei } from "./nuclei.js";
+import { runScanPipeline } from "./pipeline.js";
 
 
 
@@ -80,7 +80,7 @@ async function replaceOlderScans(scan: ScanDocument): Promise<void> {
  */
 export async function processScan(scan: ScanDocument): Promise<void> {
   try {
-    const findings = await runNuclei(scan.target);
+    const findings = await runScanPipeline(scan.target, scan.type)
 
     // Save all findings in one round-trip, linked to this scan.
     if (findings.length > 0) {

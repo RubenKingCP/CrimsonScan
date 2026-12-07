@@ -121,6 +121,7 @@ export const env = {
     RESEND_API_KEY: requireVar("RESEND_API_KEY"),
     MAIL_FROM: requireVar("MAIL_FROM"),
     NUCLEI_PATH: requireVar("NUCLEI_PATH"),
+    KATANA_PATH: requireVar("KATANA_PATH"),
     NODE_ENV: nodeEnv,
     scanAllowlist,
 } as const;

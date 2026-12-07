@@ -14,20 +14,25 @@ FROM node:22-slim
 WORKDIR /app
 ENV NODE_ENV=production
 
-# Nuclei: CHange to match the machines one when deployed
-ARG NUCLEI_VERSION=3.4.10
+# Scanner versions: match the ones you tested with (nuclei -version / katana -version)
+ARG NUCLEI_VERSION=3.11.1
+ARG KATANA_VERSION=1.9.0
 
 ARG TARGETARCH
 RUN apt-get update \
  && apt-get install -y --no-install-recommends curl unzip ca-certificates \
  && curl -fsSL -o /tmp/nuclei.zip \
       "https://github.com/projectdiscovery/nuclei/releases/download/v${NUCLEI_VERSION}/nuclei_${NUCLEI_VERSION}_linux_${TARGETARCH}.zip" \
+ && curl -fsSL -o /tmp/katana.zip \
+      "https://github.com/projectdiscovery/katana/releases/download/v${KATANA_VERSION}/katana_${KATANA_VERSION}_linux_${TARGETARCH}.zip" \
  && unzip /tmp/nuclei.zip nuclei -d /usr/local/bin \
- && chmod +x /usr/local/bin/nuclei \
- && rm /tmp/nuclei.zip \
+ && unzip /tmp/katana.zip katana -d /usr/local/bin \
+ && chmod +x /usr/local/bin/nuclei /usr/local/bin/katana \
+ && rm /tmp/nuclei.zip /tmp/katana.zip \
  && apt-get purge -y curl unzip && apt-get autoremove -y \
  && rm -rf /var/lib/apt/lists/*
 ENV NUCLEI_PATH=/usr/local/bin/nuclei
+ENV KATANA_PATH=/usr/local/bin/katana
 
 # production deps only (no typescript, no tsx, no @types)
 COPY package.json package-lock.json ./
@@ -38,6 +43,7 @@ COPY --from=build /app/dist ./dist
 # The node image ships a non-root user called "node" (HOME=/home/node).
 # Switch BEFORE downloading templates so they land in /home/node/nuclei-templates.
 USER node
+RUN nuclei -version && katana -version
 RUN nuclei -update-templates -silent
 
 EXPOSE 4000

@@ -86,7 +86,7 @@ function isOwaspTemplate(id: string): id is keyof typeof OWASP_TEMPLATES {
 }
 
 /** Type guard: narrows a plain string to Severity. */
-function isSeverity(value: string): value is Severity {
+export function isSeverity(value: string): value is Severity {
   return (SEVERITIES as readonly string[]).includes(value);
 }
 
@@ -94,7 +94,7 @@ function isSeverity(value: string): value is Severity {
  * Runtime check for one Nuclei JSONL line.
  * Checks only the fields we can't work without; optional ones are read with ?.
  */
-function isNucleiResult(value: unknown): value is NucleiResult {
+export function isNucleiResult(value: unknown): value is NucleiResult {
   if (typeof value !== "object" || value === null) return false;
   const v = value as Record<string, unknown>;
   const info = v["info"];
@@ -115,7 +115,7 @@ const TEMPLATE_IDS: string = Object.keys(OWASP_TEMPLATES).join(",");
  * match separately, so without the matcher name they'd all look identical.
  * e.g. "HTTP Missing Security Headers: content-security-policy"
  */
-function buildTitle(raw: NucleiResult): string {
+export function buildTitle(raw: NucleiResult): string {
   const matcher = raw["matcher-name"];
   return matcher ? `${raw.info.name}: ${matcher}` : raw.info.name;
 }

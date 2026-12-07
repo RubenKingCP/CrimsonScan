@@ -17,19 +17,19 @@ type ScanOption = {
   readonly description: string;
 };
 
-/* `as const` + readonly: the list can never be mutated at runtime. */
+/** One card per scan type. readonly: the list can never be mutated at runtime. */
 const SCAN_OPTIONS: readonly ScanOption[] = [
   {
     value: "light",
     title: "Quick",
-    time: "~5-7min sec",
+    time: "~1 min",
     description: "Nuclei · headers, cookies, HTTPS, exposed files, misconfigurations.",
   },
   {
-    value: "heavy",
-    title: "Full",
-    time: "~10–20 min",
-    description: "OWASP ZAP · crawls the whole site and tests for SQLi, XSS and more.",
+    value: "standard",
+    title: "Standard",
+    time: "~3–5 min",
+    description: "Quick checks + crawls the site (katana) and fuzzes its parameters for SQLi, XSS, CRLF and more.",
   },
 ];
 
@@ -45,10 +45,9 @@ export default function NewScanForm(): React.JSX.Element {
   const [loading, setLoading] = useState<boolean>(false);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>): Promise<void> {
+    e.preventDefault(); // stop the browser's full-page form POST
     
     if (!allowed) return;
-    
-    e.preventDefault(); // stop the browser's full-page form POST
     setError(null);
     setLoading(true);
 

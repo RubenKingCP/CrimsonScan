@@ -15,6 +15,7 @@ import DeleteScanButton from "@/components/scans/DeleteScanButton";
 import type { ScanDetails, ScanStatus } from "@/types/scan";
 import type { SeverityCounts } from "@/types/stats";
 import styles from "./page.module.css";
+import { SCAN_TYPE_LABELS } from "@/types/scan";
 
 type ScanDetailPageProps = {
   readonly params: Promise<{ id: string }>;
@@ -51,8 +52,8 @@ export default async function ScanDetailPage({ params }: ScanDetailPageProps): P
         <div className={styles.headText}>
           <h1 className={styles.title}>
             <span className={styles.target}>{scan.target}</span>
-            <span className={`${styles.pill} ${scan.type === "heavy" ? styles.heavy : styles.light}`}>
-              {scan.type === "heavy" ? "Full scan · OWASP ZAP" : "Quick scan · Nuclei"}
+            <span className={`${styles.pill} ${styles[scan.type]}`}>
+              {SCAN_TYPE_LABELS[scan.type].label}
             </span>
             <StatusBadge status={scan.status} />
           </h1>

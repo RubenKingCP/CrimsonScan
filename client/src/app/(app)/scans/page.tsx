@@ -11,6 +11,7 @@ import { parsePage } from "@/lib/parsePage";
 import StatusBadge from "@/components/scans/StatusBadge";
 import type { ScanPage } from "@/types/scan";
 import styles from "./page.module.css";
+import { SCAN_TYPE_LABELS } from "@/types/scan";
 
 const PAGE_SIZE = 10 as const;
 
@@ -93,8 +94,8 @@ export default async function ScansPage({ searchParams }: ScansPageProps): Promi
                       <Link href={href} className={styles.rowLink}>
                         <span className={styles.site}>{scan.target}</span>
                       </Link>
-                      <span className={`${styles.pill} ${scan.type === "heavy" ? styles.heavy : styles.light}`}>
-                        {scan.type === "heavy" ? "Full" : "Quick"}
+                      <span className={`${styles.pill} ${styles[scan.type]}`}>
+                        {SCAN_TYPE_LABELS[scan.type].label}
                       </span>
                       <time className={styles.date} dateTime={scan.createdAt}>
                         {formatDate(scan.createdAt)}

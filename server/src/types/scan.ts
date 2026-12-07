@@ -1,7 +1,33 @@
-export type ScanStatus = "pending" | "in_progress" | "completed" | "failed";
+/**
+ * Every status a scan can be in.
+ * Kept as a const array so Zod / Mongoose / UI can reuse the same list.
+ */
+export const SCAN_STATUSES = ["pending", "in_progress", "completed", "failed"] as const;
 
-export type ScanType = "light" | "heavy";
+/** "pending" | "in_progress" | "completed" | "failed" */
+export type ScanStatus = (typeof SCAN_STATUSES)[number];
 
+/**
+ * Scan types the API accepts.
+ * - light:    curated nuclei checks on the base URL (~1 min)
+ * - standard: light + katana crawl + nuclei -dast on found params (~3-5 min)
+ * "heavy" (ZAP) is added back here when it is implemented,
+ * so the API never accepts a type it can't run.
+ */
+export const SCAN_TYPES = ["light", "standard"] as const;
+
+/** "light" | "standard" (derived from SCAN_TYPES, never written twice) */
+export type ScanType = (typeof SCAN_TYPES)[number];
+
+/** Findings per severity for one scan. */
+export type SeverityCounts = {
+  readonly critical: number;
+  readonly high: number;
+  readonly medium: number;
+  readonly low: number;
+};
+
+/** A scan as the API returns it (JSON: ids and dates are strings). */
 export type Scan = {
   readonly _id: string;
   readonly userId: string;
@@ -10,13 +36,11 @@ export type Scan = {
   readonly status: ScanStatus;
   readonly createdAt: string;
   readonly updatedAt: string;
+  /** Set when the worker picks the scan up. */
   readonly startedAt?: string;
+  /** Set when the scan completes or fails. */
   readonly finishedAt?: string;
+  /** Only on failed scans. */
   readonly error?: string;
-  readonly counts: {
-    readonly critical: number;
-    readonly high: number;
-    readonly medium: number;
-    readonly low: number;
-  };
+  readonly counts: SeverityCounts;
 };

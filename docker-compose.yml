@@ -1,3 +1,5 @@
+# NEW in this version (marked "# NEW"): mem/cpu/pids limits, no-new-privileges, cap_drop ALL.
+# Not yet: read_only (Nuclei writes cache/temp files -> needs tmpfs + testing, after MVP).
 services:
   api:
     build:
@@ -8,14 +10,24 @@ services:
     environment:
       # Wins over env_file: inside the container Nuclei lives here.
       NUCLEI_PATH: /usr/local/bin/nuclei
-    # Localhost only, for debugging (curl http://127.0.0.1:4000/health).
+      KATANA_PATH: /usr/local/bin/katana    # Localhost only, for debugging (curl http://127.0.0.1:4000/health).
     # Public traffic never uses this port: it arrives through cloudflared.
     ports:
       - "127.0.0.1:4000:4000"
     restart: unless-stopped
-
+    # NEW: a runaway scan can't starve server
+    mem_limit: 2g
+    cpus: "1.5"
+    pids_limit: 200          # no fork bombs / endless child processes
+    # NEW: hardening
+    security_opt:
+      - "no-new-privileges:true"   # setuid binaries can't gain root
+    cap_drop:
+      - ALL                        # Node on port 4000 needs no Linux capabilities
+ 
   cloudflared:
     # Outbound-only tunnel to Cloudflare: api.rubenking.me -> http://api:4000
+    # No `ports:` needed, nothing is opened on the router.
     image: cloudflare/cloudflared:latest
     profiles: ["prod"]
     command: tunnel --no-autoupdate run
@@ -26,3 +38,11 @@ services:
       api:
         condition: service_healthy
     restart: unless-stopped
+    # NEW: the tunnel is tiny and needs no privileges either
+    mem_limit: 256m
+    cpus: "0.5"
+    pids_limit: 100
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
