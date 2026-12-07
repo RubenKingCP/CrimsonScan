@@ -152,7 +152,12 @@ export function runNuclei(target: string): Promise<ParsedFinding[]> {
       "-silent",             // only print findings, no banner/progress
       "-ni",                 // no interactsh: don't call external OAST servers
       "-duc",                // skip the update check (update the image instead)
-    ]);
+    ], {
+      // stdin "ignore": nuclei must not wait for targets on stdin
+      // (a never-closed pipe made the light scan hang ~4 min).
+      // stdout/stderr stay "pipe": we read findings and errors from them.
+      stdio: ["ignore", "pipe", "pipe"],
+    });
 
     const findings: ParsedFinding[] = [];
     const rl = readline.createInterface({ input: proc.stdout });
