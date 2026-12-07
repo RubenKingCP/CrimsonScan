@@ -24,6 +24,7 @@ services:
     mem_limit: 4g
     memswap_limit: 4g
     cpus: "1.5"
+    init: true
     # HEADLESS: Chromium's processes AND threads count here; 200 is too tight.
     pids_limit: 512
     # HEADLESS: Docker's default /dev/shm is 64 MB; Chromium crashes ("Aw, Snap")
