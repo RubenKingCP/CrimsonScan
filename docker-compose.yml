@@ -8,23 +8,34 @@ services:
     # Secrets/config come from server/.env at RUN time (not baked into the image).
     env_file: ./server/.env
     environment:
-      # Wins over env_file: inside the container Nuclei lives here.
+      # Wins over env_file: inside the container the scanners live here.
       NUCLEI_PATH: /usr/local/bin/nuclei
-      KATANA_PATH: /usr/local/bin/katana    # Localhost only, for debugging (curl http://127.0.0.1:4000/health).
+      KATANA_PATH: /usr/local/bin/katana
+      CHROMIUM_PATH: /usr/bin/chromium        # HEADLESS: Debian's chromium package
+      # HEADLESS: kill-switch. "false" + `docker compose up -d` = back to
+      # the non-headless crawl, without a new build or code change.
+      KATANA_HEADLESS: "true"
+    # Localhost only, for debugging (curl http://127.0.0.1:4000/health).
     # Public traffic never uses this port: it arrives through cloudflared.
     ports:
       - "127.0.0.1:4000:4000"
     restart: unless-stopped
-    # NEW: a runaway scan can't starve server
-    mem_limit: 2g
+    # NEW: a runaway scan can't starve the server
+    mem_limit: 4g
+    memswap_limit: 4g
     cpus: "1.5"
-    pids_limit: 200          # no fork bombs / endless child processes
-    # NEW: hardening
+    # HEADLESS: Chromium's processes AND threads count here; 200 is too tight.
+    pids_limit: 512
+    # HEADLESS: Docker's default /dev/shm is 64 MB; Chromium crashes ("Aw, Snap")
+    # on bigger pages without more shared memory.
+    shm_size: "256m"
+    # NEW: hardening (Chromium runs with --no-sandbox via katana -nos,
+    # so it needs no extra capabilities either)
     security_opt:
       - "no-new-privileges:true"   # setuid binaries can't gain root
     cap_drop:
       - ALL                        # Node on port 4000 needs no Linux capabilities
- 
+
   cloudflared:
     # Outbound-only tunnel to Cloudflare: api.rubenking.me -> http://api:4000
     # No `ports:` needed, nothing is opened on the router.

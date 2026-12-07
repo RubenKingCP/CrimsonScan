@@ -18,7 +18,10 @@ ENV NODE_ENV=production
 ARG NUCLEI_VERSION=3.11.1
 ARG KATANA_VERSION=1.9.0
 
+# Filled in by BuildKit (amd64 / arm64), so the right zip is downloaded.
 ARG TARGETARCH
+
+# Scanners: download, unzip, then remove the download tools again.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends curl unzip ca-certificates \
  && curl -fsSL -o /tmp/nuclei.zip \
@@ -31,8 +34,17 @@ RUN apt-get update \
  && rm /tmp/nuclei.zip /tmp/katana.zip \
  && apt-get purge -y curl unzip && apt-get autoremove -y \
  && rm -rf /var/lib/apt/lists/*
+
+# Headless Chromium for `katana -hl` (Standard scan). Separate RUN so the
+# purge/autoremove above can never remove it. Adds ~300-400 MB.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends chromium fonts-liberation \
+ && rm -rf /var/lib/apt/lists/*
+
+# Defaults; docker-compose `environment:` sets the same values explicitly.
 ENV NUCLEI_PATH=/usr/local/bin/nuclei
 ENV KATANA_PATH=/usr/local/bin/katana
+ENV CHROMIUM_PATH=/usr/bin/chromium
 
 # production deps only (no typescript, no tsx, no @types)
 COPY package.json package-lock.json ./
@@ -43,7 +55,9 @@ COPY --from=build /app/dist ./dist
 # The node image ships a non-root user called "node" (HOME=/home/node).
 # Switch BEFORE downloading templates so they land in /home/node/nuclei-templates.
 USER node
-RUN nuclei -version && katana -version
+
+# Fail the BUILD (not the first scan) if a binary is missing or can't run as "node".
+RUN nuclei -version && katana -version && chromium --headless --version
 RUN nuclei -update-templates -silent
 
 EXPOSE 4000

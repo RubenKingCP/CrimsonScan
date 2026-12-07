@@ -50,7 +50,9 @@ export function runKatana(
   const args: readonly string[] = [
     "-u", targetUrl,
     ...BASE_ARGS,
-    ...(options.headless ? HEADLESS_ARGS : []),
+    ...(options.headless ? 
+      [...HEADLESS_ARGS, "-scp", 
+      env.CHROMIUM_PATH] : []),
   ];
 
   return new Promise<readonly string[]>((resolve, reject) => {

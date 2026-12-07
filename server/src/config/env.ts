@@ -70,6 +70,28 @@ function getCookieDomain(nodeEnv: NodeEnv): string | undefined {
     return value;
 }
 
+/**
+ * Reads a "true" / "false" flag. Anything else is an error, so a typo
+ * like "ture" fails at boot instead of silently meaning false.
+ */
+function getBool(name: string, defaultValue: boolean): boolean {
+    const value: string | undefined = process.env[name]?.trim().toLowerCase();
+    if (value === undefined || value === "") return defaultValue;
+    if (value === "true") return true;
+    if (value === "false") return false;
+    errors.push(`${name} must be "true" or "false", got "${value}"`);
+    return defaultValue;
+}
+
+/**
+ * Reads CHROMIUM_PATH, needed only when headless crawling is on.
+ * Off -> not required (empty string, never used).
+ */
+function getChromiumPath(headless: boolean): string {
+    if (!headless) return process.env.CHROMIUM_PATH?.trim() ?? "";
+    return requireVar("CHROMIUM_PATH");
+}
+
 // NODE_ENV first: other checks depend on it
 const nodeEnv: NodeEnv = getNodeEnv();
 
@@ -87,24 +109,29 @@ const serverUrl: string = requireUrl("SERVER_URL");
  * Empty/unset in production is an error (would block every scan or, worse, tempt a bypass).
  */
 function getScanAllowlist(nodeEnv: NodeEnv): ReadonlySet<string> {
-  const raw: string = process.env.SCAN_ALLOWLIST?.trim() ?? "";
-  const hosts: string[] = raw
-    .split(",")
-    .map((h: string): string => h.trim().toLowerCase())
-    .filter((h: string): boolean => h !== "");
+    const raw: string = process.env.SCAN_ALLOWLIST?.trim() ?? "";
+    const hosts: string[] = raw
+        .split(",")
+        .map((h: string): string => h.trim().toLowerCase())
+        .filter((h: string): boolean => h !== "");
 
-  for (const host of hosts) {
-    if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host)) {
-      errors.push(`SCAN_ALLOWLIST entry must be a bare hostname, got "${host}"`);
+    for (const host of hosts) {
+        if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host)) {
+            errors.push(`SCAN_ALLOWLIST entry must be a bare hostname, got "${host}"`);
+        }
     }
-  }
-  if (hosts.length === 0 && nodeEnv === "production") {
-    errors.push("SCAN_ALLOWLIST must list at least one hostname in production");
-  }
-  return new Set(hosts);
+    if (hosts.length === 0 && nodeEnv === "production") {
+        errors.push("SCAN_ALLOWLIST must list at least one hostname in production");
+    }
+    return new Set(hosts);
 }
 
 const scanAllowlist: ReadonlySet<string> = getScanAllowlist(nodeEnv);
+
+
+// Headless first: CHROMIUM_PATH is required only when it's on
+const katanaHeadless: boolean = getBool("KATANA_HEADLESS", false);
+
 
 /** Validated server config. Read once at boot; throws listing every problem. */
 export const env = {
@@ -122,6 +149,8 @@ export const env = {
     MAIL_FROM: requireVar("MAIL_FROM"),
     NUCLEI_PATH: requireVar("NUCLEI_PATH"),
     KATANA_PATH: requireVar("KATANA_PATH"),
+    KATANA_HEADLESS: katanaHeadless,               // kill-switch, default off
+    CHROMIUM_PATH: getChromiumPath(katanaHeadless),
     NODE_ENV: nodeEnv,
     scanAllowlist,
 } as const;
