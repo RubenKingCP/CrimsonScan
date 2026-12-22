@@ -10,7 +10,7 @@ type Props = {
   variant?: "stacked" | "row";
 };
 
-// UI only for now: no backend. Later each button will go to the backend's /auth/github or /auth/google.
+// Each button opens the backend's /auth/github or /auth/google route.
 export default function OAuthButtons({ variant = "stacked" }: Props) {
   const prefix = variant === "stacked" ? "Continue with " : "";
 
@@ -21,7 +21,7 @@ export default function OAuthButtons({ variant = "stacked" }: Props) {
     }
     if (provider === "google") {
       // Redirect to the backend's Google OAuth route
-      window.location.href = "/auth/google";
+      window.location.href = `${API_URL}/auth/google`;
     }
   }
 

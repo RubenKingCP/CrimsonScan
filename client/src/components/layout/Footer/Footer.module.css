@@ -1,0 +1,49 @@
+.footer {
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Same width and side padding as the landing page */
+.inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 28px;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 22px 72px;
+}
+
+.brand,
+.contact {
+  margin: 0;
+}
+
+.brand {
+  margin-right: auto;
+}
+
+.brand b {
+  color: var(--ink);
+}
+
+.footer a {
+  color: var(--crimson);
+  font-weight: 600;
+}
+
+@media (max-width: 1100px) {
+  .inner {
+    padding: 22px 32px;
+  }
+}
+
+@media (max-width: 600px) {
+  .inner {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 20px 16px;
+  }
+}

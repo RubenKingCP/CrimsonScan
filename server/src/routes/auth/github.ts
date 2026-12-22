@@ -1,20 +1,17 @@
-import { Router, type Response as ExpressResponse } from "express";
+import { Router } from "express";
 import { env } from "../../config/env.js";
 import { createToken } from "../../utils/token.js";
 import { exchangeCodeForToken, findOrCreateGithubUser, getGithubUser, getPrimaryVerifiedEmail } from "../../utils/github.js";
 import { saveSession, regenerateSession } from "../../utils/session.js";
-
+import { oauthFail } from "../../utils/oauth.js";
+import { githubLimiter } from "../../middleware/rateLimit.js";
 
 const githubRouter = Router();
 
-// Small helper so every failure looks the same to the user
-function oauthFail(res: ExpressResponse, reason: "oauth_failed" | "oauth_cancelled") {
-    return res.redirect(`${env.CLIENT_URL}/login?error=${reason}`);
-}
 
 
 // Github OAuth authentication route
-githubRouter.get("/github", async (req, res) => {
+githubRouter.get("/github", githubLimiter, async (req, res) => {
     // Create state token for CSRF protection
     const { token } = createToken();
 
@@ -57,8 +54,6 @@ githubRouter.get("/github/callback", async (req, res) => {
         const token = await exchangeCodeForToken(code);
         const ghUser = await getGithubUser(token);
         const email = await getPrimaryVerifiedEmail(token);
-
-        console.log("GitHub user:", ghUser.id, ghUser.login, email);
 
         const user = await findOrCreateGithubUser(ghUser, email);
 

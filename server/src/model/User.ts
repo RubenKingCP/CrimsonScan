@@ -8,8 +8,9 @@ const userSchema = new mongoose.Schema(
     avatarURL: { type: String },
 
     // Login methods
-    passwordHash: { type: String, select: false },          // absent for GitHub-only users
+    passwordHash: { type: String, select: false },          // absent for GitHub/Google-only users
     githubId: { type: String, unique: true, sparse: true },
+    googleId: { type: String, unique: true, sparse: true },
 
     // Email verification
     emailVerified: { type: Boolean, default: false },
@@ -28,3 +29,6 @@ const userSchema = new mongoose.Schema(
 );
 
 export const User = mongoose.model("User", userSchema);
+
+/** A user document as returned by the User model. */
+export type UserDoc = InstanceType<typeof User>;

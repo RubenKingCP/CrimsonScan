@@ -1,17 +1,18 @@
 import Link from "next/link";
+import Footer from "@/components/layout/Footer";
 import PublicNavbar from "@/components/layout/PublicNavbar";
 import styles from "./page.module.css";
 
 const features = [
-  "Γρήγορη σάρωση σε δευτερόλεπτα",
-  "Πλήρης σάρωση με OWASP ZAP",
-  "Χωρίς εγκατάσταση",
+  "Quick scan in seconds",
+  "Full scan with OWASP ZAP",
+  "No installation",
 ];
 
 const stats = [
-  { value: "3", label: "Υψηλής σοβαρότητας", tone: styles.high },
-  { value: "5", label: "Μεσαίας", tone: styles.medium },
-  { value: "8/12", label: "Λυμένα", tone: styles.solved },
+  { value: "3", label: "High severity", tone: styles.high },
+  { value: "5", label: "Medium", tone: styles.medium },
+  { value: "8/12", label: "Fixed", tone: styles.solved },
 ];
 
 export default function LandingPage() {
@@ -22,24 +23,24 @@ export default function LandingPage() {
       <main className={styles.hero}>
         {/* Left: pitch + calls to action */}
         <section className={styles.copy}>
-          <p className={styles.eyebrow}>OWASP TOP 10 · ΔΩΡΕΑΝ ΓΙΑ ΦΟΙΤΗΤΕΣ</p>
+          <p className={styles.eyebrow}>OWASP TOP 10 · FREE FOR STUDENTS</p>
 
           <h1 className={styles.title}>
-            Βρες το κενό ασφαλείας πριν το βρει κάποιος άλλος.
+            Find the security hole before someone else does.
           </h1>
 
           <p className={styles.lead}>
-            Σαρώνουμε το site σου για τα 10 πιο συχνά κενά ασφαλείας, σου
-            εξηγούμε τι σημαίνει το καθένα και, αν συνδέσεις το GitHub, σου
-            δείχνουμε τη γραμμή που φταίει.
+            We scan your site for the 10 most common security risks, explain
+            what each one means and, if you connect GitHub, show you the line
+            that causes it.
           </p>
 
           <div className={styles.ctas}>
             <Link href="/signup" className={styles.btnPrimary}>
-              Δημιούργησε λογαριασμό
+              Create an account
             </Link>
             <Link href="/login" className={styles.btnGhost}>
-              Έχω ήδη λογαριασμό
+              I already have an account
             </Link>
           </div>
 
@@ -53,10 +54,10 @@ export default function LandingPage() {
         </section>
 
         {/* Right: example finding, the same kind of card the app shows */}
-        <aside className={styles.preview} aria-label="Παράδειγμα ευρήματος">
+        <aside className={styles.preview} aria-label="Example finding">
           <div className={styles.findingCard}>
             <div className={styles.findingHead}>
-              <span className={styles.sevHigh}>ΥΨΗΛΗ</span>
+              <span className={styles.sevHigh}>HIGH</span>
               <b>SQL Injection</b>
               <span className={styles.location}>routes/user.js:4</span>
             </div>
@@ -83,10 +84,10 @@ export default function LandingPage() {
                 </code>
               </pre>
 
-              <p className={styles.meaningTitle}>Τι σημαίνει</p>
+              <p className={styles.meaningTitle}>What it means</p>
               <p className={styles.meaning}>
-                Με <code className={styles.inlineCode}>?id=1 OR 1=1</code>{" "}
-                κάποιος βλέπει όλους τους χρήστες της βάσης σου.
+                With <code className={styles.inlineCode}>?id=1 OR 1=1</code>{" "}
+                anyone can see every user in your database.
               </p>
             </div>
           </div>
@@ -101,6 +102,8 @@ export default function LandingPage() {
           </div>
         </aside>
       </main>
+
+      <Footer />
     </>
   );
 }

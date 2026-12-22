@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE } from "./lib/session";
 
 // Pages anyone can open without logging in
-const PUBLIC_PATHS = ["/", "/login", "/signup", "/verify-email", "/forgot-password", "/reset-password", "/auth/github/callback", "/auth/google/callback", "/auth/github", "/auth/google", "/learn"];
+const PUBLIC_PATHS = ["/", "/login", "/signup", "/verify-email", "/forgot-password", "/reset-password", "/auth/github/callback", "/auth/google/callback", "/auth/github", "/auth/google", "/learn", "/privacy"];
 
 // "/" must match exactly, otherwise every path would count as public.
 // Others also cover sub-pages, e.g. /verify-email/confirm

@@ -1,5 +1,6 @@
 import { env } from "../config/env.js";
 import { User } from "../model/User.js";
+import { takeOverUnverifiedAccount } from "./oauth.js";
 
 // Only the fields we actually use from GitHub's /user response
 export type GithubUser = {
@@ -103,7 +104,10 @@ export async function findOrCreateGithubUser(ghUser: GithubUser, email: string) 
       throw new Error("Email already linked to a different GitHub account");
     }
     byEmail.githubId = githubId;
-    byEmail.emailVerified = true; // GitHub proved they own this email
+    // GitHub proved they own this email, the original signup never did
+    if (!byEmail.emailVerified) {
+      takeOverUnverifiedAccount(byEmail);
+    }
     await byEmail.save();
     return byEmail;
   }

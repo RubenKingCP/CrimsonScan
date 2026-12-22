@@ -12,6 +12,7 @@ import { ApiError } from "@/api/error"
 const urlErrors: Record<string, string> = {
   oauth_cancelled: "You cancelled the sign-in. Please try again.",
   oauth_failed: "Signing in with GitHub or Google failed. Please try again.",
+  oauth_rate_limited: "Too many sign-in attempts. Please try again in 30 minutes.",
 };
 
 // Only follow paths inside the site, so ?next= cannot send the user somewhere else.
