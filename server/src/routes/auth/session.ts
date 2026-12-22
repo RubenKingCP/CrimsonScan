@@ -20,7 +20,7 @@ sessionRouter.post("/signup", signupLimiter, async (req, res) => {
     const result = signupSchema.safeParse(req.body);
 
     if (!result.success) {
-        return res.status(400).json({ message: result.error.issues[0]?.message });
+        return res.status(400).json({ error: result.error.issues[0]?.message });
     }
 
     try {

@@ -1,61 +1,68 @@
 import rateLimit from "express-rate-limit";
 import { oauthFail } from "../utils/oauth.js";
 
-export const loginLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000, //Min * sec * ms
-    limit: 10, // Limit to 10 requests per window
-    standardHeaders: 'draft-8', // sends rate limit headers to show how many tries left
+// Shared by every limiter
+const baseOptions = {
+    standardHeaders: "draft-8", // Sends headers showing how many tries are left
     legacyHeaders: false, // Ignore old headers
-    skipSuccessfulRequests: true, // Checdks only failures
-    message: { message: "Too many logins failed attempts, please try again later."}
+} as const;
+
+// The client reads "error" from failed responses, so every message uses that key
+
+export const loginLimiter = rateLimit({
+    ...baseOptions,
+    windowMs: 15 * 60 * 1000, // Min * sec * ms
+    limit: 10, // 10 failed logins per window
+    skipSuccessfulRequests: true, // Count only failures
+    message: { error: "Too many failed login attempts, please try again later." }
 });
 
-export const signupLimiter  = rateLimit({
-    windowMs: 2 * 60 * 60 * 1000, //Hours * Min * sec * ms
-    limit: 6, // Limit to 6 requests per window
-    standardHeaders: 'draft-8', // sends rate limit headers to show how many tries left
-    legacyHeaders: false, // Ignore old headers
-    message: { message: "Too many register attempts, please try again later."}
+export const signupLimiter = rateLimit({
+    ...baseOptions,
+    windowMs: 2 * 60 * 60 * 1000, // Hours * min * sec * ms
+    limit: 6, // 6 requests per window
+    message: { error: "Too many register attempts, please try again later." }
 });
 
 export const resendLimiter = rateLimit({
-    windowMs: 1000 * 60 * 60 * 3, // Hours * Min * sec * ms
-    limit: 5, // 5 requests per windows 
-    standardHeaders: 'draft-8', // sends rate limit headers to show how many tries left
-    legacyHeaders: false, // Ignore old headers
-    message: { message: "Too many resend attempts, please try again later."}
+    ...baseOptions,
+    windowMs: 3 * 60 * 60 * 1000, // Hours * min * sec * ms
+    limit: 5, // 5 requests per window
+    message: { error: "Too many resend attempts, please try again later." }
 });
 
 export const forgotLimiter = rateLimit({
-    windowMs: 1000 * 60 * 60 * 3, // Hours * Min * sec * ms
-    limit: 5, // 5 requests per windowsm
-    standardHeaders: 'draft-8', // sends rate limit headers to show how many tries left
-    legacyHeaders: false, // Ignore old headers
-    message: { message: "Too many password reset requests, please try again later."}
+    ...baseOptions,
+    windowMs: 3 * 60 * 60 * 1000, // Hours * min * sec * ms
+    limit: 5, // 5 requests per window
+    message: { error: "Too many password reset requests, please try again later." }
 });
 
 export const resetLimiter = rateLimit({
-    windowMs: 1000 * 15, // Hours * Min * sec * ms
-    limit: 10, // 5 requests per windows
-    standardHeaders: 'draft-8', // sends rate limit headers to show how many tries left
-    legacyHeaders: false, // Ignore old headers
-    message: { message: "Too many password reset attempts, please try again later."}
+    ...baseOptions,
+    windowMs: 15 * 60 * 1000, // Min * sec * ms
+    limit: 10, // 10 requests per window
+    message: { error: "Too many password reset attempts, please try again later." }
 });
 
-export const githubLimiter = rateLimit({
+// Each call makes a new limiter, so every provider keeps its own count
+const createOAuthLimiter = () => rateLimit({
+    ...baseOptions,
     windowMs: 30 * 60 * 1000, // Min * sec * ms
-    limit: 10, // Limit to 10 requests per window
-    standardHeaders: 'draft-8', // sends rate limit headers to show how many tries left
-    legacyHeaders: false, // Ignore old headers
+    limit: 10, // 10 requests per window
     // The browser navigates here directly, so go back to login instead of showing JSON
     handler: (_req, res) => oauthFail(res, "oauth_rate_limited")
 });
 
-export const googleLimiter = rateLimit({
-    windowMs: 30 * 60 * 1000, // Min * sec * ms
-    limit: 10, // Limit to 10 requests per window
-    standardHeaders: 'draft-8', // sends rate limit headers to show how many tries left
-    legacyHeaders: false, // Ignore old headers
-    // The browser navigates here directly, so go back to login instead of showing JSON
-    handler: (_req, res) => oauthFail(res, "oauth_rate_limited")
+export const githubLimiter = createOAuthLimiter();
+export const googleLimiter = createOAuthLimiter();
+
+// Must run after requireVerified, which guarantees a logged-in user
+export const scanLimiter = rateLimit({
+    ...baseOptions,
+    windowMs: 10 * 60 * 1000, // Min * sec * ms
+    limit: 4, // 4 scans per window
+    skipFailedRequests: true, // Bad URLs (400) or an already running scan (409) don't use up a try
+    keyGenerator: (req) => String(req.session.userId), // Count per user, not per IP
+    message: { error: "Too many scans started, please try again later." }
 });

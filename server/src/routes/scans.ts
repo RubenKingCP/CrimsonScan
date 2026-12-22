@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { requireVerified } from "../middleware/requireVerified.js";
+import { scanLimiter } from "../middleware/rateLimit.js";
 import { createScanSchema, listScansQuerySchema } from "../schemas/scan.js";
 import { isSafeUrl } from "../utils/ssrf.js";
 import { Scan, type ScanListRow } from "../model/Scan.js";
@@ -15,9 +16,10 @@ const scansRouter = Router();
  * POST /scans
  * Creates a new scan for the logged-in user.
  * Validates the request body and checks for an existing active scan.
+ * Limited to 4 created scans per 10 minutes per user (429 after that).
  * Returns the ID of the newly created scan.
  */
-scansRouter.post("/", requireVerified, async (req, res) => {
+scansRouter.post("/", requireVerified, scanLimiter, async (req, res) => {
 
     const userId = req.session.userId;
     if (!userId) {
