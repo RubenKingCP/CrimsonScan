@@ -1,15 +1,13 @@
 // client/src/app/(wiki)/privacy/page.tsx
 // TO READ: static SERVER component in the (wiki) group, so it is public and the navbar still shows the user.
 //  - All text lives in the SECTIONS array (readonly, as const), the JSX only maps it. Edit text there.
-//  - CONTACT_EMAIL is public: it is shown on the page.
+//  - CONTACT_EMAIL lives in lib/contact.ts, shared with the footer.
 //  - LAST_UPDATED: change it every time you change the text.
 import Link from "next/link";
 import type { Metadata } from "next";
 import type { ReactElement } from "react";
+import { CONTACT_EMAIL } from "@/lib/contact";
 import styles from "./page.module.css";
-
-/** Public contact address for privacy requests. */
-const CONTACT_EMAIL = "redrubenking@gmail.com" as const;
 
 /** Date shown under the title. Update it when the policy changes. */
 const LAST_UPDATED = "22 December 2026" as const;
