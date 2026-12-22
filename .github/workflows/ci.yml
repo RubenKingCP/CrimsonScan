@@ -25,6 +25,7 @@ jobs:
           cache-dependency-path: server/package-lock.json
       - run: npm ci
       - run: npx tsc --noEmit
+      - run: npm test
       - run: npm run build
       - run: npm run lint --if-present
       - name: Dependency audit (high and critical)

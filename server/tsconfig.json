@@ -1,4 +1,6 @@
 {
+  // Only src is built; tests/ and vitest.config.ts stay out of dist
+  "include": ["src"],
   // Visit https://aka.ms/tsconfig to read more about this file
   "compilerOptions": {
     // File Layout
