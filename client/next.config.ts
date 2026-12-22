@@ -1,8 +1,8 @@
 import type { NextConfig } from "next";
 import type { Header } from "next/dist/lib/load-custom-routes";
 
-// Report-only for the first deploy. Change to "Content-Security-Policy" to enforce it.
-const CSP_HEADER = "Content-Security-Policy-Report-Only";
+// Enforced. Change to "Content-Security-Policy-Report-Only" to log violations without blocking.
+const CSP_HEADER = "Content-Security-Policy";
 
 // Same variable and fallback as src/api/client.ts. Read at build time.
 const apiOrigin: string = new URL(process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000").origin;
