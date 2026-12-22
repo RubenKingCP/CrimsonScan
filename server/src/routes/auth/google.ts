@@ -3,13 +3,21 @@ import { env } from "../../config/env.js";
 import { beginOAuth, consumeOAuth, oauthFail } from "../../utils/oauth.js";
 import { exchangeCodeForToken, findOrCreateGoogleUser, verifyGoogleIdToken } from "../../utils/google.js";
 import { regenerateSession, saveSession } from "../../utils/session.js";
+import { googleLimiter } from "../../middleware/rateLimit.js";
 
 const googleRouter = Router();
 
 // Google OAuth authentication route
-googleRouter.get("/google", async (req, res) => {
+googleRouter.get("/google", googleLimiter, async (req, res) => {
     // Create state (CSRF) and PKCE challenge, both stored in the session
-    const { state, codeChallenge } = await beginOAuth(req, "google");
+    let flow: Awaited<ReturnType<typeof beginOAuth>>;
+    try {
+        flow = await beginOAuth(req, "google");
+    } catch (err) {
+        // The session could not be saved, so the callback could never succeed
+        console.error("Google OAuth could not start:", err);
+        return oauthFail(res, "oauth_failed");
+    }
 
     // Redirect to Google's consent page
     const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
@@ -18,8 +26,8 @@ googleRouter.get("/google", async (req, res) => {
         redirect_uri: env.GOOGLE_REDIRECT_URI,
         response_type: "code",
         scope: "openid email profile",
-        state,
-        code_challenge: codeChallenge,
+        state: flow.state,
+        code_challenge: flow.codeChallenge,
         code_challenge_method: "S256",
     }).toString();
 

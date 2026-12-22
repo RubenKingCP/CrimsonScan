@@ -4,13 +4,14 @@ import { createToken } from "../../utils/token.js";
 import { exchangeCodeForToken, findOrCreateGithubUser, getGithubUser, getPrimaryVerifiedEmail } from "../../utils/github.js";
 import { saveSession, regenerateSession } from "../../utils/session.js";
 import { oauthFail } from "../../utils/oauth.js";
+import { githubLimiter } from "../../middleware/rateLimit.js";
 
 const githubRouter = Router();
 
 
 
 // Github OAuth authentication route
-githubRouter.get("/github", async (req, res) => {
+githubRouter.get("/github", githubLimiter, async (req, res) => {
     // Create state token for CSRF protection
     const { token } = createToken();
 

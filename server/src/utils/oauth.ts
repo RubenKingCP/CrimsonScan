@@ -9,7 +9,7 @@ import type { UserDoc } from "../model/User.js";
 export type OAuthProvider = 'google' | 'github';
 
 // Small helper so every failure looks the same to the user
-export function oauthFail(res: ExpressResponse, reason: "oauth_failed" | "oauth_cancelled") {
+export function oauthFail(res: ExpressResponse, reason: "oauth_failed" | "oauth_cancelled" | "oauth_rate_limited") {
     return res.redirect(`${env.CLIENT_URL}/login?error=${reason}`);
 }
 
