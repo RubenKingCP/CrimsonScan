@@ -19,7 +19,7 @@ verificationRouter.post("/verify-email", async (req, res) => {
 
     // Check if empty token TODO: Chnage to middlwaare possibly
     if (!result.success) {
-        return res.status(400).json({ message: result.error.issues[0]?.message });
+        return res.status(400).json({ error: result.error.issues[0]?.message });
     }
     // Hash parsed token 
     const hashedToken = hashToken(result.data?.token);
@@ -32,7 +32,7 @@ verificationRouter.post("/verify-email", async (req, res) => {
 
     // CHeck if user exists 
     if (!user) {
-        return res.status(400).json({ message: "Invalid or expired link." });
+        return res.status(400).json({ error: "Invalid or expired link." });
     }
 
 
@@ -60,7 +60,7 @@ verificationRouter.post("/resend-verification", resendLimiter, async (req, res) 
 
     // Check if the parsing was success
     if (!result.success) {
-        return res.status(400).json({ message: result.error.issues[0]?.message });
+        return res.status(400).json({ error: result.error.issues[0]?.message });
     }
 
     // Get user by email

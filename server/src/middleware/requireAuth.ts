@@ -12,7 +12,7 @@ export function requireAuth(
     const id = req.session.userId;
 
     if(!id) {
-        res.status(401).json({message: "User is not logged in!"});
+        res.status(401).json({ error: "User is not logged in!"});
         return;
     }
 

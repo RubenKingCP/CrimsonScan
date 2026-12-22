@@ -10,5 +10,5 @@ export function errorHandler(
   console.error(err);
 
   // generic answer, no details
-  res.status(500).json({ message: "An error occurred with the server please try again!" });
+  res.status(500).json({ error: "An error occurred with the server please try again!" });
 }

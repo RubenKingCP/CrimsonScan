@@ -14,7 +14,7 @@ passwordRouter.post("/forgot-password", forgotLimiter, async (req, res) => {
     const result = emailSchema.safeParse(req.body);
 
     if (!result.success) {
-        return res.status(400).json({ message: result.error.issues[0]?.message });
+        return res.status(400).json({ error: result.error.issues[0]?.message });
     }
 
     // Find user with matching emaila
@@ -44,7 +44,7 @@ passwordRouter.post("/reset-password", resetLimiter, async (req, res) => {
 
     // Check if parsing was successful
     if (!result.success) {
-        return res.status(400).json({ message: result.error.issues[0]?.message });
+        return res.status(400).json({ error: result.error.issues[0]?.message });
     }
 
     // Hash the token
@@ -58,7 +58,7 @@ passwordRouter.post("/reset-password", resetLimiter, async (req, res) => {
 
     // If no user is found, return an error
     if (!user) {
-        return res.status(400).json({ message: "Invalid or expired link." });
+        return res.status(400).json({ error: "Invalid or expired link." });
     }
 
     // Update the user's password and clear the reset token and expiry date
