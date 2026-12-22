@@ -55,8 +55,6 @@ githubRouter.get("/github/callback", async (req, res) => {
         const ghUser = await getGithubUser(token);
         const email = await getPrimaryVerifiedEmail(token);
 
-        console.log("GitHub user:", ghUser.id, ghUser.login, email);
-
         const user = await findOrCreateGithubUser(ghUser, email);
 
         await regenerateSession(req);
