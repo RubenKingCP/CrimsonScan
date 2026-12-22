@@ -89,7 +89,7 @@ jobs:
           chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
 
       - name: Trigger deploy on rubenserver
-        run: ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes ruben@100.118.211.41
+        run: ssh -p 2222 -i ~/.ssh/deploy_key -o HostKeyAlias=100.118.211.41 -o StrictHostKeyChecking=yes -o BatchMode=yes ruben@100.118.211.41
 
       - name: Remove key material
         if: always()
