@@ -1,13 +1,13 @@
 
 import Link from "next/link";
+import Logo from "@/components/layout/Logo";
 import styles from "./PublicNavbar.module.css";
  
 export default function PublicNavbar() {
   return (
     <header className={styles.nav}>
       <Link href="/" className={styles.logo} aria-label="CrimsonScan, home">
-        <span className={styles.logoMark} aria-hidden="true" />
-        CrimsonScan
+        <Logo />
       </Link>
  
       <nav className={styles.links} aria-label="Main navigation">
