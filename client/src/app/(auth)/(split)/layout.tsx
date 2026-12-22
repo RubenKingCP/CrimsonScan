@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Logo from "@/components/layout/Logo";
 import SplitSideText from "@/components/auth/SplitSideText";
 import styles from "./layout.module.css";
  
@@ -8,8 +9,7 @@ export default function SplitLayout({ children }: { children: React.ReactNode })
     <div className={styles.split}>
       <aside className={styles.panel}>
         <Link href="/" className={styles.logo} aria-label="CrimsonScan home">
-          <span className={styles.logoMark} aria-hidden="true" />
-          CrimsonScan
+          <Logo />
         </Link>
  
         {/* Heading + text change per page (login vs signup) */}

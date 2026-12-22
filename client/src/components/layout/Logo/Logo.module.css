@@ -1,0 +1,17 @@
+.mark {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+.ring {
+  stroke: var(--logo-accent, var(--crimson));
+}
+
+.ruby {
+  fill: var(--logo-accent, var(--crimson));
+}
+
+.accent {
+  color: var(--logo-accent, var(--crimson));
+}

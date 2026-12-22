@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Logo from "@/components/layout/Logo";
 import styles from "./VerifyCard.module.css";
 
 export type VerifyIcon = "mail" | "check" | "error" | "loading" | "lock";
@@ -17,8 +18,7 @@ export default function VerifyCard({ icon, title, children, note }: Props) {
     <>
       <header className={styles.nav}>
         <Link href="/" className={styles.logo} aria-label="CrimsonScan home">
-          <span className={styles.logoMark} aria-hidden="true" />
-          CrimsonScan
+          <Logo />
         </Link>
       </header>
 

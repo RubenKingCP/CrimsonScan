@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Logo from "@/components/layout/Logo";
 import { usePathname } from "next/navigation";
 import ProfileMenu from "@/components/layout/ProfileMenu";
 import styles from "./AppNavbar.module.css";
@@ -18,8 +19,7 @@ export default function AppNavbar({user}: {user: User}) {
   return (
     <header className={styles.nav}>
       <Link href="/dashboard" className={styles.logo} aria-label="CrimsonScan dashboard">
-        <span className={styles.logoMark} aria-hidden="true" />
-        CrimsonScan
+        <Logo />
       </Link>
 
       <nav className={styles.links} aria-label="Main navigation">
