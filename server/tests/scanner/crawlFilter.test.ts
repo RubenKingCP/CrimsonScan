@@ -28,4 +28,17 @@ describe("filterCrawledUrls", () => {
     // TODO: expect 2: μήκος ίσο με MAX_DAST_URLS
     
   });
+
+  it("keeps only the first URL of each shape", () => {
+    const rawUrls: readonly string[] = [
+      `${TARGET}/item?id=1`,
+      `${TARGET}/item?id=2`,
+      `${TARGET}/item?id=1&sort=asc`,
+      `${TARGET}/item?sort=desc&id=5`,
+    ];
+
+    const result: readonly string[] = filterCrawledUrls(TARGET, rawUrls);
+
+    expect(result).toEqual([`${TARGET}/item?id=1`, `${TARGET}/item?id=1&sort=asc`]);
+  });
 });

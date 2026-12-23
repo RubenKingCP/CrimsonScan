@@ -41,6 +41,21 @@ function fillEmptyParams(url: URL): void {
 }
 
 /**
+ * Builds the shape of a URL: origin + path + sorted, unique query param names.
+ * URLs that differ only in param values or param order have the same shape.
+ *
+ * @param url - The URL to describe.
+ * @returns The shape, e.g. `https://example.com/item?id&sort`.
+ */
+function getUrlShape(url: URL): string {
+  const names: readonly string[] = [...new Set<string>(url.searchParams.keys())]
+    .sort()
+    .map((name: string): string => encodeURIComponent(name));
+
+  return `${url.origin}${url.pathname}?${names.join("&")}`;
+}
+
+/**
  * Picks URLs in turns, one per site section, so the cap covers the whole site.
  * @param urls - Unique URLs, in crawl order.
  * @param max - Max URLs to return.
@@ -72,15 +87,17 @@ function interleaveBySection(urls: readonly string[], max: number): readonly str
 /**
  * Cleans the raw output of katana before it goes to `nuclei -dast`:
  * drops invalid URLs, other hosts, non-http(s), websocket and template URLs,
- * fills empty query params, removes the #hash and dedupes.
- * URLs WITH query params come first, because only they give DAST something
- * to fuzz; the cap is applied last so they are never cut by plain pages.
+ * fills empty query params, removes the #hash and dedupes by shape
+ * (see getUrlShape), keeping the first URL of each shape.
+ * The cap is applied last and shared between site sections (first path segment).
+ * Known limit: sites that route by value (`index.php?page=home` and
+ * `index.php?page=admin`) get only the first page tested.
  * The target itself must already have passed the SSRF + allowlist checks;
  * keeping only its hostname means no extra check per URL is needed.
  *
  * @param targetUrl - The validated scan target.
  * @param rawUrls - Lines printed by katana.
- * @returns At most MAX_DAST_URLS unique URLs on the target's host, params first.
+ * @returns At most MAX_DAST_URLS URLs on the target's host, one per shape.
  */
 export function filterCrawledUrls(
   targetUrl: string,
@@ -89,7 +106,7 @@ export function filterCrawledUrls(
   const target = tryParseUrl(targetUrl);
   if (target === null) return [];
 
-  const uniqueUrls = new Set<string>();
+  const urlsByShape = new Map<string, string>();
 
   for (const raw of rawUrls) {
     const url = tryParseUrl(raw.trim());
@@ -101,8 +118,9 @@ export function filterCrawledUrls(
     fillEmptyParams(url);
     url.hash = "";
 
-    uniqueUrls.add(url.href);
+    const shape: string = getUrlShape(url);
+    if (!urlsByShape.has(shape)) urlsByShape.set(shape, url.href);
   }
 
-  return interleaveBySection([...uniqueUrls], MAX_DAST_URLS);
+  return interleaveBySection([...urlsByShape.values()], MAX_DAST_URLS);
 }
