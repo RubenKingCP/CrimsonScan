@@ -41,6 +41,35 @@ function fillEmptyParams(url: URL): void {
 }
 
 /**
+ * Picks URLs in turns, one per site section, so the cap covers the whole site.
+ * @param urls - Unique URLs, in crawl order.
+ * @param max - Max URLs to return.
+ * @returns At most `max` URLs, interleaved by first path segment.
+ */
+function interleaveBySection(urls: readonly string[], max: number): readonly string[] {
+  const buckets = new Map<string, string[]>();
+  for (const href of urls) {
+    const section: string = new URL(href).pathname.split("/")[1] ?? "";
+    const bucket = buckets.get(section);
+    if (bucket === undefined) buckets.set(section, [href]);
+    else bucket.push(href);
+  }
+  const picked: string[] = [];
+  for (let i = 0; picked.length < max; i++) {
+    let added = false;
+    for (const bucket of buckets.values()) {
+      const href = bucket[i];
+      if (href !== undefined && picked.length < max) {
+        picked.push(href);
+        added = true;
+      }
+    }
+    if (!added) break;
+  }
+  return picked;
+}
+
+/**
  * Cleans the raw output of katana before it goes to `nuclei -dast`:
  * drops invalid URLs, other hosts, non-http(s), websocket and template URLs,
  * fills empty query params, removes the #hash and dedupes.
@@ -60,8 +89,7 @@ export function filterCrawledUrls(
   const target = tryParseUrl(targetUrl);
   if (target === null) return [];
 
-  const withParams = new Set<string>();
-  const withoutParams = new Set<string>();
+  const uniqueUrls = new Set<string>();
 
   for (const raw of rawUrls) {
     const url = tryParseUrl(raw.trim());
@@ -73,9 +101,8 @@ export function filterCrawledUrls(
     fillEmptyParams(url);
     url.hash = "";
 
-    if (url.search === "") withoutParams.add(url.href);
-    else withParams.add(url.href);
+    uniqueUrls.add(url.href);
   }
 
-  return [...withParams, ...withoutParams].slice(0, MAX_DAST_URLS);
+  return interleaveBySection([...uniqueUrls], MAX_DAST_URLS);
 }
