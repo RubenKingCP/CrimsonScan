@@ -2,6 +2,8 @@ import { Router } from "express";
 import { requireVerified } from "../middleware/requireVerified.js";
 import { scanLimiter } from "../middleware/rateLimit.js";
 import { createScanSchema, listScansQuerySchema } from "../schemas/scan.js";
+import { env } from "../config/env.js";
+import { isHostAllowed } from "../utils/allowlist.js";
 import { isSafeUrl } from "../utils/ssrf.js";
 import { Scan, type ScanListRow } from "../model/Scan.js";
 import mongoose from "mongoose";
@@ -16,6 +18,7 @@ const scansRouter = Router();
  * POST /scans
  * Creates a new scan for the logged-in user.
  * Validates the request body and checks for an existing active scan.
+ * Only hosts on SCAN_ALLOWLIST may be scanned (403 otherwise).
  * Limited to 4 created scans per 10 minutes per user (429 after that).
  * Returns the ID of the newly created scan.
  */
@@ -35,6 +38,11 @@ scansRouter.post("/", requireVerified, scanLimiter, async (req, res) => {
 
        // Deconstruct the validated data
     const { target, type } = result.data;
+
+    // Scans leave from the home IP, so only allowlisted hosts may be scanned
+    if (!isHostAllowed(target, env.scanAllowlist)) {
+        return res.status(403).json({ error: "This site is not on the allowlist." });
+    }
 
     // Check if the URL is safe (DNS lookup, can be slow)
     const safe = await isSafeUrl(target);
