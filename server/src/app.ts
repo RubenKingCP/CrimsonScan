@@ -7,6 +7,8 @@ import { env } from "./config/env.js";
 
 // Session, store and middleware
 import { errorHandler } from "./middleware/errorHandler.js";
+import { requireAdmin } from "./middleware/requireAdmin.js";
+import { requireVerified } from "./middleware/requireVerified.js";
 import session from "express-session";
 import MongoStore from "connect-mongo";
 
@@ -20,6 +22,7 @@ import authRouter from "./routes/auth/index.js";
 import scansRouter from "./routes/scans.js";
 import findingsRouter from "./routes/findings.js";
 import statsRouter from "./routes/stats.js";
+import adminRouter from "./routes/admin.js";
 import passwordRouter from "./routes/auth/password.js";
 
 // Express definition
@@ -71,6 +74,9 @@ app.use("/findings", findingsRouter);
 
 // Stast router
 app.use("/stats", statsRouter);
+
+// Admin router (admins only)
+app.use("/admin", requireVerified, requireAdmin, adminRouter);
 
 // Password router
 app.use("/auth", passwordRouter);

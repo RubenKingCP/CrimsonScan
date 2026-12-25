@@ -165,6 +165,7 @@ sessionRouter.get("/me", requireAuth, async (req, res) => {
             name: user.name,
             email: user.email,
             emailVerified: user.emailVerified,
+            role: user.role,
         },
     });
 });
