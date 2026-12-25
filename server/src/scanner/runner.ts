@@ -8,8 +8,8 @@ import { runScanPipeline } from "./pipeline.js";
 type MarkedStatus = "open" | "closed" | "ignored";
 
 /** "Same problem at the same place" across two scans. */
-function findingKey(f: { readonly ruleId: string; readonly url: string }): string {
-  return `${f.ruleId}::${f.url}`;
+function findingKey(f: { readonly ruleId: string; readonly title: string; readonly url: string }): string {
+  return `${f.ruleId}::${f.title}::${f.url}`;
 }
 /**
  * Atomically claims the oldest pending scan and marks it in_progress.
@@ -48,16 +48,16 @@ async function replaceOlderScans(scan: ScanDocument): Promise<void> {
   // 1) Old marks, oldest first, so a newer mark overwrites an older one in the Map.
   const oldMarked = await Finding.find(
     { scanId: { $in: olderIds }, status: { $in: ["closed", "ignored"] } },
-    { ruleId: 1, url: 1, status: 1 }
+    { ruleId: 1, title: 1, url: 1, status: 1 }
   )
     .sort({ createdAt: 1 })
-    .lean<{ ruleId: string; url: string; status: MarkedStatus }[]>();
+    .lean<{ ruleId: string; title: string; url: string; status: MarkedStatus }[]>();
 
   const marks: ReadonlyMap<string, MarkedStatus> = new Map(
     oldMarked.map((f): [string, MarkedStatus] => [findingKey(f), f.status])
   );
   // 2) The new scan's findings that match a mark get that status.
-  const fresh = await Finding.find({ scanId: scan._id }, { _id: 1, ruleId: 1, url: 1 }).lean();
+  const fresh = await Finding.find({ scanId: scan._id }, { _id: 1, ruleId: 1, title: 1, url: 1 }).lean();
 
   const ops = fresh.flatMap((f) => {
     const mark: MarkedStatus | undefined = marks.get(findingKey(f));
