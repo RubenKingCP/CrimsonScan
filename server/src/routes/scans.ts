@@ -3,8 +3,9 @@ import { requireVerified } from "../middleware/requireVerified.js";
 import { scanLimiter } from "../middleware/rateLimit.js";
 import { createScanSchema, listScansQuerySchema } from "../schemas/scan.js";
 import { env } from "../config/env.js";
-import { isHostAllowed } from "../utils/allowlist.js";
+import { isHostAllowed, normalizeHost } from "../utils/allowlist.js";
 import { isSafeUrl } from "../utils/ssrf.js";
+import { AllowedHost } from "../model/AllowedHost.js";
 import { Scan, type ScanListRow } from "../model/Scan.js";
 import mongoose from "mongoose";
 import { Finding } from "../model/Finding.js";
@@ -18,7 +19,7 @@ const scansRouter = Router();
  * POST /scans
  * Creates a new scan for the logged-in user.
  * Validates the request body and checks for an existing active scan.
- * Only hosts on SCAN_ALLOWLIST may be scanned (403 otherwise).
+ * Only hosts on SCAN_ALLOWLIST or in the AllowedHost collection may be scanned (403 otherwise).
  * Limited to 4 created scans per 10 minutes per user (429 after that).
  * Returns the ID of the newly created scan.
  */
@@ -39,8 +40,11 @@ scansRouter.post("/", requireVerified, scanLimiter, async (req, res) => {
        // Deconstruct the validated data
     const { target, type } = result.data;
 
-    // Scans leave from the home IP, so only allowlisted hosts may be scanned
-    if (!isHostAllowed(target, env.scanAllowlist)) {
+    // Scans leave from the home IP, so only allowlisted hosts may be scanned.
+    // Allowed = in SCAN_ALLOWLIST or in the database. If the database fails, no scan is created.
+    const hostAllowed = isHostAllowed(target, env.scanAllowlist)
+        || (await AllowedHost.exists({ hostName: normalizeHost(target) })) !== null;
+    if (!hostAllowed) {
         return res.status(403).json({ error: "This site is not on the allowlist." });
     }
 

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { USER_ROLES } from "../types/user.js";
 
 const userSchema = new mongoose.Schema(
   {
@@ -6,6 +7,9 @@ const userSchema = new mongoose.Schema(
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, trim: true, lowercase: true },
     avatarURL: { type: String },
+
+    // Permissions. No route may set this: admins are made by hand in mongosh
+    role: { type: String, enum: USER_ROLES, default: "user", required: true },
 
     // Login methods
     passwordHash: { type: String, select: false },          // absent for GitHub/Google-only users
