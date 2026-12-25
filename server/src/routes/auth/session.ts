@@ -131,7 +131,9 @@ sessionRouter.post("/logout", requireAuth, async (req, res) => {
     await destroySession(req);
 
     // Clear cookie
-    res.clearCookie(env.COOKIE_NAME);
+    res.clearCookie(env.COOKIE_NAME, {
+        ...(env.COOKIE_DOMAIN ? { domain: env.COOKIE_DOMAIN } : {}),
+    });
     return res.sendStatus(204);
 })
 
