@@ -50,17 +50,23 @@ scansRouter.post("/", requireVerified, scanLimiter, async (req, res) => {
         return res.status(400).json({ error: "Unsafe URL provided." });
     }
 
-    // One active scan per user. Checked as late as possible, right before the create,
-    // to keep the check-then-act gap small. A double-click can still slip through;
-    // a partial unique index on { userId } (status pending/in_progress) would close it.
+    // One active scan per user. This check answers the common case early;
+    // the partial unique index on Scan stops requests that arrive at the same moment.
     const hasActiveScan = await Scan.exists({ userId, status: { $in: ["pending", "in_progress"] } });
     if (hasActiveScan) {
         return res.status(409).json({ error: "You already have a scan running. Wait for it to finish." });
     }
 
-    const scan = await Scan.create({ userId, target, type });
-
-    return res.status(201).json({ message: "Scan created successfully", scanId: scan._id });
+    try {
+        const scan = await Scan.create({ userId, target, type });
+        return res.status(201).json({ message: "Scan created successfully", scanId: scan._id });
+    } catch (error) {
+        // Duplicate key: another request created the active scan first
+        if (error instanceof mongoose.mongo.MongoServerError && error.code === 11000) {
+            return res.status(409).json({ error: "You already have a scan running. Wait for it to finish." });
+        }
+        throw error;
+    }
 })
 
 /** 

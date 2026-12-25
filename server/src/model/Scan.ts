@@ -36,6 +36,14 @@ const scanSchema = new mongoose.Schema(
 
 scanSchema.index({ userId: 1, createdAt: -1 });  // dashboard: "my latest scans"
 scanSchema.index({ status: 1, createdAt: 1 });   // runner: "oldest pending scan"
+// One active scan per user. Finished scans are not in this index, so they never conflict.
+scanSchema.index(
+  { userId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { status: { $in: ["pending", "in_progress"] } },
+  }
+);
 
 /** Plain scan data, as stored (what .lean() returns, minus _id). */
 export type ScanData = InferSchemaType<typeof scanSchema>;
