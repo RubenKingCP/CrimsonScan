@@ -46,6 +46,23 @@ describe("isSafeUrl", () => {
         resolvesTo("100.64.0.1");
         expect(await isSafeUrl("http://100.64.0.1")).toBe(false);
     });
+    // First and last address of each range
+    it.each([
+        "198.18.0.0", "198.19.255.255",
+        "224.0.0.0", "239.255.255.255",
+        "240.0.0.0", "255.255.255.255",
+        "64:ff9b::", "64:ff9b::c0a8:101", "64:ff9b::ffff:ffff",
+    ])("blocks reserved range (%s)", async (address) => {
+        resolvesTo(address);
+        expect(await isSafeUrl("https://evil.example.com")).toBe(false);
+    });
+    // Fails if a range is made too wide by mistake
+    it.each([
+        "198.17.255.255", "198.20.0.0", "223.255.255.255", "64:ff9b::1:0:0",
+    ])("allows the address next to a reserved range (%s)", async (address) => {
+        resolvesTo(address);
+        expect(await isSafeUrl("https://example.com")).toBe(true);
+    });
     it("blocks a public hostname that resolves to a private address", async () => {
         resolvesTo("10.0.0.5");
         expect(await isSafeUrl("https://evil.example.com")).toBe(false);

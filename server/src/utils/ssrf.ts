@@ -14,11 +14,17 @@ blocker.addSubnet("192.168.0.0", 16, "ipv4");
 blocker.addSubnet("169.254.0.0", 16, "ipv4");
 // Tailscale / CGNAT
 blocker.addSubnet("100.64.0.0", 10, "ipv4");
+// Network benchmarking, multicast, reserved (includes broadcast)
+blocker.addSubnet("198.18.0.0", 15, "ipv4");
+blocker.addSubnet("224.0.0.0", 4, "ipv4");
+blocker.addSubnet("240.0.0.0", 4, "ipv4");
 
 // IPv6: loopback, private, link-local
 blocker.addSubnet("::1", 128, "ipv6");
 blocker.addSubnet("fc00::", 7, "ipv6");
 blocker.addSubnet("fe80::", 10, "ipv6");
+// NAT64: the last 32 bits hold an IPv4 address, which could be a private one
+blocker.addSubnet("64:ff9b::", 96, "ipv6");
 
 
 
