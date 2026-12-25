@@ -77,9 +77,14 @@ export default function ProfileMenu({ user }: ProfileMenuProps) {
 
       {open && (
         <div className={styles.menu} role="menu">
-          <Link href="/profile" className={styles.item} role="menuitem">
+          <Link href="/profile" className={styles.item} role="menuitem" onClick={() => setOpen(false)}>
             My profile
           </Link>
+          {user.role === "admin" && (
+            <Link href="/admin" className={styles.item} role="menuitem" onClick={() => setOpen(false)}>
+              Admin page
+            </Link>
+          )}
           <div className={styles.divider} />
           <button
             type="button"

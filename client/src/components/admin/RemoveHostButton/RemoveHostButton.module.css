@@ -1,0 +1,52 @@
+.wrap {
+  flex: none;
+  text-align: right;
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+}
+
+.secondary,
+.danger {
+  padding: 7px 14px;
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.secondary {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.secondary:hover:not(:disabled) {
+  border-color: var(--crimson);
+  color: var(--crimson);
+}
+
+.danger {
+  border: 0;
+  background: var(--crimson);
+  color: #fff;
+}
+
+.danger:hover:not(:disabled) {
+  background: var(--crimson-dark);
+}
+
+.secondary:disabled,
+.danger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.error {
+  margin: 8px 0 0;
+  color: var(--crimson);
+  font-size: 13.5px;
+}
