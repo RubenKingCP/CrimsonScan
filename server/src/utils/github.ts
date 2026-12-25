@@ -16,8 +16,18 @@ const API_HEADERS = (token: string) => ({
   Accept: "application/vnd.github+json",
 });
 
-// Exchange the code we got from GitHub for an access token
-export async function exchangeCodeForToken(code: string): Promise<string> {
+/**
+ * Exchanges the code from the GitHub callback for an access token.
+ *
+ * @param code - The authorization code from the callback URL.
+ * @param codeVerifier - The PKCE verifier stored in the session when the login started.
+ * @returns The GitHub access token.
+ * @throws If the request fails, takes over 10 seconds, or GitHub rejects the code.
+ *
+ * @example
+ * const token = await exchangeCodeForToken(code, flow.codeVerifier);
+ */
+export async function exchangeCodeForToken(code: string, codeVerifier: string): Promise<string> {
   // Get the access token from GitHub 
   const res = await fetch("https://github.com/login/oauth/access_token", {
     method: "POST",
@@ -26,8 +36,10 @@ export async function exchangeCodeForToken(code: string): Promise<string> {
       client_id: env.GITHUB_CLIENT_ID,
       client_secret: env.GITHUB_CLIENT_SECRET,
       code,
+      code_verifier: codeVerifier,
       redirect_uri: env.GITHUB_REDIRECT_URI,
     }),
+    signal: AbortSignal.timeout(10_000),
   });
 
   // Test if the HTTP request itself failed (e.g. 500, 404, etc.)

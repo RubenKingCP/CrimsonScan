@@ -1,9 +1,8 @@
 import { Router } from "express";
 import { env } from "../../config/env.js";
-import { createToken } from "../../utils/token.js";
 import { exchangeCodeForToken, findOrCreateGithubUser, getGithubUser, getPrimaryVerifiedEmail } from "../../utils/github.js";
 import { saveSession, regenerateSession } from "../../utils/session.js";
-import { oauthFail } from "../../utils/oauth.js";
+import { beginOAuth, consumeOAuth, oauthFail } from "../../utils/oauth.js";
 import { githubLimiter } from "../../middleware/rateLimit.js";
 
 const githubRouter = Router();
@@ -12,46 +11,55 @@ const githubRouter = Router();
 
 // Github OAuth authentication route
 githubRouter.get("/github", githubLimiter, async (req, res) => {
-    // Create state token for CSRF protection
-    const { token } = createToken();
+    // Create state (CSRF) and PKCE challenge, both stored in the session
+    let flow: Awaited<ReturnType<typeof beginOAuth>>;
+    try {
+        flow = await beginOAuth(req, "github");
+    } catch (err) {
+        // The session could not be saved, so the callback could never succeed
+        console.error("GitHub OAuth could not start:", err);
+        return oauthFail(res, "oauth_failed");
+    }
 
-    // Store the state token in the session
-    req.session.stateToken = token;
+    // Redirect to GitHub's consent page
+    const url = new URL("https://github.com/login/oauth/authorize");
+    url.search = new URLSearchParams({
+        client_id: env.GITHUB_CLIENT_ID,
+        redirect_uri: env.GITHUB_REDIRECT_URI,
+        scope: "user:email",
+        state: flow.state,
+        code_challenge: flow.codeChallenge,
+        code_challenge_method: "S256",
+    }).toString();
 
-    // Save session to ensure the state token is stored before redirecting
-    await saveSession(req);
-
-    // Redirect to GitHub OAuth with state token
-    res.redirect(`https://github.com/login/oauth/authorize?client_id=${env.GITHUB_CLIENT_ID}&redirect_uri=${env.GITHUB_REDIRECT_URI}&state=${token}&scope=user:email`);
+    return res.redirect(url.toString());
 });
 
 // Github OAuth callback route
 githubRouter.get("/github/callback", async (req, res) => {
-    const { code, state } = req.query;
+    const { code, state, error } = req.query;
 
-    // Check if state token matches the one stored in the session or if it is undefined
-    if (state !== req.session.stateToken || !state || typeof state !== "string") {
-        console.error("GitHub OAuth callback state mismatch or missing:", { state, sessionState: req.session.stateToken });
+    // Check the state first; this also removes it from the session (one-time use)
+    const flow = consumeOAuth(req, "github", state);
+    if (!flow) {
+        console.error("GitHub OAuth callback state mismatch or missing");
         return oauthFail(res, "oauth_failed");
     }
 
-    // Remove the state token from the session after validation
-    delete req.session.stateToken;
-
-    // Check for the ?error query parameter in the callback URL
-    if (req.query.error) {
-        console.error("GitHub OAuth callback error:", req.query.error);
-        return oauthFail(res, req.query.error === "access_denied" ? "oauth_cancelled" : "oauth_failed");
+    // GitHub sends ?error=access_denied when the user cancels
+    if (error) {
+        console.error("GitHub OAuth callback error:", error);
+        return oauthFail(res, error === "access_denied" ? "oauth_cancelled" : "oauth_failed");
     }
 
     // Code checks
     if (!code || typeof code !== "string") {
-        console.error("GitHub OAuth callback missing code or state:", { code, state });
+        console.error("GitHub OAuth callback missing code");
         return oauthFail(res, "oauth_failed");
     }
 
     try {
-        const token = await exchangeCodeForToken(code);
+        const token = await exchangeCodeForToken(code, flow.codeVerifier);
         const ghUser = await getGithubUser(token);
         const email = await getPrimaryVerifiedEmail(token);
 
@@ -67,8 +75,8 @@ githubRouter.get("/github/callback", async (req, res) => {
         await saveSession(req);
 
         return res.redirect(`${env.CLIENT_URL}/dashboard`);
-    } catch (error) {
-        console.error("GitHub OAuth failed:", error);
+    } catch (err) {
+        console.error("GitHub OAuth failed:", err);
         return oauthFail(res, "oauth_failed");
     }
 
