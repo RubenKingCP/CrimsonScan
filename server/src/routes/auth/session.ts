@@ -55,7 +55,8 @@ sessionRouter.post("/signup", signupLimiter, async (req, res) => {
                 id: user.id,
                 name: user.name,
                 email: user.email,
-                emailVerified: user.emailVerified
+                emailVerified: user.emailVerified,
+                role: user.role,
             }
         });
     } catch (error) {
@@ -120,7 +121,8 @@ sessionRouter.post("/login", loginLimiter, async (req, res) => {
                 id: user.id,
                 name: user.name,
                 email: user.email,
-                emailVerified: user.emailVerified
+                emailVerified: user.emailVerified,
+                role: user.role,
             }
         }
     )
@@ -163,6 +165,7 @@ sessionRouter.get("/me", requireAuth, async (req, res) => {
             name: user.name,
             email: user.email,
             emailVerified: user.emailVerified,
+            role: user.role,
         },
     });
 });
