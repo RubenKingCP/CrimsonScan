@@ -1,0 +1,9 @@
+{
+  // Type-checks src and tests together (npm run typecheck:tests). Never used to build dist
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": "."
+  },
+  "include": ["src", "tests", "vitest.config.ts"]
+}

@@ -4,7 +4,8 @@ WORKDIR /app
 
 # deps first: this layer is cached until package*.json change
 COPY package.json package-lock.json ./
-RUN npm ci
+# Tests do not run in the image: skip the mongod download of mongodb-memory-server
+RUN MONGOMS_DISABLE_POSTINSTALL=1 npm ci
 
 COPY . .
 RUN npm run build

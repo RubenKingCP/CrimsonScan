@@ -25,6 +25,8 @@ jobs:
           cache-dependency-path: server/package-lock.json
       - run: npm ci
       - run: npx tsc --noEmit
+      - run: npm run typecheck:tests
+      # Route tests use mongodb-memory-server: npm ci downloads the mongod binary
       - run: npm test
       - run: npm run build
       - run: npm run lint --if-present
