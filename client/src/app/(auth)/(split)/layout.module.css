@@ -6,7 +6,7 @@
  
 /* Left: dark brand panel */
 .panel {
-  --logo-accent: #ff5c7f; /* lighter crimson, readable on dark */
+  --logo-accent: var(--crimson-light); /* lighter crimson, readable on dark */
   width: 40.6%;
   max-width: 520px;
   flex-shrink: 0;
@@ -14,24 +14,24 @@
   flex-direction: column;
   justify-content: space-between;
   padding: 44px 48px;
-  background: var(--ink);
-  color: #fff;
+  background: var(--dark-bg);
+  color: var(--on-dark);
 }
  
 .logo {
   display: flex;
   align-items: center;
   gap: 9px;
-  font-size: 17px;
+  font-size: var(--text-xl);
   font-weight: 700;
-  color: #fff;
+  color: var(--on-dark);
   text-decoration: none;
 }
  
 .team {
   margin: 0;
-  color: #8a8185;
-  font-size: 13px;
+  color: var(--on-dark-subtle);
+  font-size: var(--text-sm);
 }
  
 /* Right: the page's form, centred */

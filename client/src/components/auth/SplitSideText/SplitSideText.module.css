@@ -1,12 +1,12 @@
 .heading {
   margin: 0 0 14px;
-  font-size: 34px;
+  font-size: var(--text-6xl);
   line-height: 1.15;
 }
 
 .text {
   margin: 0;
-  color: #bdb3b6;
-  font-size: 16px;
+  color: var(--on-dark-muted);
+  font-size: var(--text-lg);
   line-height: 1.5;
 }

@@ -1,5 +1,6 @@
 .card {
-  overflow-x: auto;
+  position: relative;
+  overflow-x: auto; /* the table scrolls inside the card on phones */
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
@@ -8,15 +9,15 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 
 .table th {
   padding: 12px 20px;
   border-bottom: 1px solid var(--line);
-  background: #fdfbfb;
+  background: var(--surface-hover);
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-align: left;
@@ -54,7 +55,7 @@
 }
 
 .row:has(.rowLink:focus-visible) {
-  outline: 2px solid var(--crimson);
+  outline: var(--focus-outline);
   outline-offset: -2px;
 }
 
@@ -63,15 +64,15 @@
   display: inline-block;
   padding: 3px 10px;
   border-radius: 5px;
-  color: #fff;
-  font-size: 12px;
+  color: var(--on-accent);
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .critical {
-  background: #7a0a27;
+  background: var(--sev-critical);
 }
 
 .high {
@@ -88,30 +89,30 @@
 
 .where {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
 
 /* finding status pill */
 .status {
   padding: 3px 10px;
-  border-radius: 20px;
-  font-size: 12.5px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
   font-weight: 600;
 }
 
 .open {
-  background: #fdf1e4;
-  color: #a35a12;
+  background: var(--warn-tint);
+  color: var(--warn);
 }
 
 .closed {
-  background: #e8f3ec;
+  background: var(--ok-tint);
   color: var(--ok);
 }
 
 .ignored {
-  background: #f1eeef;
+  background: var(--neutral-tint);
   color: var(--muted);
 }
 
@@ -119,5 +120,17 @@
   margin: 0;
   padding: 14px 20px;
   color: var(--muted);
-  font-size: 13.5px;
+  font-size: var(--text-base);
+}
+
+/* Phones: keep the columns readable and let the card scroll sideways,
+   instead of squeezing the title and URL into one word per line. */
+@media (max-width: 720px) {
+  .table {
+    min-width: 640px;
+  }
+  .table th,
+  .table td {
+    padding: 12px 14px;
+  }
 }

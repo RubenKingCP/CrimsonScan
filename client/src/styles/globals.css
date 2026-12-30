@@ -6,6 +6,12 @@
   box-sizing: border-box;
 }
 
+html {
+  /* Phones must not enlarge text on their own after a rotation. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 html,
 body {
   margin: 0;
@@ -16,6 +22,48 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: var(--text-base);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Media never pushes the page wider than the screen. */
+img,
+svg,
+video {
+  max-width: 100%;
+}
+
+/* Inputs and buttons use the page font instead of the browser default. */
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+::placeholder {
+  color: var(--muted-soft);
+  opacity: 1; /* Firefox lowers placeholder opacity by default */
+}
+
+/*
+ * One keyboard focus style for every link and control. :focus-visible only
+ * shows for keyboard users, so mouse clicks stay clean. A module may still
+ * draw its own focus (e.g. a ring on inputs) on top of this.
+ */
+:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: 2px;
+}
+
+/* Users who ask the OS for less motion get no animations or smooth scroll. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

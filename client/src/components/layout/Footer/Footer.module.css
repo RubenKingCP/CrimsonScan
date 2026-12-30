@@ -1,7 +1,7 @@
 .footer {
   border-top: 1px solid var(--line);
   background: var(--surface);
-  font-size: 14px;
+  font-size: var(--text-base);
   color: var(--muted);
 }
 
@@ -40,7 +40,7 @@
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 720px) {
   .inner {
     flex-direction: column;
     align-items: flex-start;

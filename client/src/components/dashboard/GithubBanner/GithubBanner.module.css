@@ -15,13 +15,13 @@
 
 .title {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--text-base);
   font-weight: 700;
 }
 
 .sub {
   margin: 2px 0 0;
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 
@@ -32,22 +32,22 @@
   padding: 7px 12px;
   border-radius: var(--radius);
   background: var(--ink);
-  color: #fff;
-  font-size: 13px;
+  color: var(--on-accent);
+  font-size: var(--text-sm);
   font-weight: 600;
   white-space: nowrap;
   text-decoration: none;
 }
 
 .btn:hover {
-  background: #000;
+  background: var(--brand-github);
 }
 
 .dot {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--on-dark);
 }
 
 @media (max-width: 720px) {

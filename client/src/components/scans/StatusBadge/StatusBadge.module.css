@@ -3,20 +3,20 @@
   align-items: center;
   gap: 6px;
   padding: 3px 10px;
-  border-radius: 20px;
-  font-size: 12px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
   font-weight: 600;
   white-space: nowrap;
 }
 
 .queued {
-  background: #f1eeef;
+  background: var(--neutral-tint);
   color: var(--muted);
 }
 
 .running {
-  background: #eef3fb;
-  color: #2c5a9a;
+  background: var(--info-tint);
+  color: var(--info);
 }
 
 /* pulsing dot so a running scan "looks alive" */
@@ -30,7 +30,7 @@
 }
 
 .done {
-  background: #e8f3ec;
+  background: var(--ok-tint);
   color: var(--ok);
 }
 

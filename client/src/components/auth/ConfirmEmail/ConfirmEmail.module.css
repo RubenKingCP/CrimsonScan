@@ -10,10 +10,10 @@
   padding: 11px 28px;
   border-radius: var(--radius);
   background: var(--crimson);
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 600;
   text-decoration: none;
-  transition: background 0.15s;
+  transition: background var(--ease);
 }
 
 .primary:hover {
@@ -43,24 +43,24 @@ button.primary {
   width: 100%;
   max-width: 320px;
   padding: 10px 12px;
-  border: 1px solid #d6cdd0;
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius);
   background: var(--surface);
   color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 
 .input:focus {
   outline: none;
   border-color: var(--crimson);
-  box-shadow: 0 0 0 3px var(--crimson-tint);
+  box-shadow: var(--focus-ring);
 }
 
 .foot {
   margin: 20px 0 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .foot a {

@@ -1,13 +1,13 @@
 .page {
-  max-width: 1440px;
+  max-width: var(--container-wide);
   margin: 0 auto;
-  padding: 24px 32px 48px;
+  padding: var(--page-padding);
 }
 
 .crumbs {
   margin-bottom: 10px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 
 .crumbs a {
@@ -41,7 +41,7 @@
   align-items: center;
   gap: 10px;
   margin: 0 0 6px;
-  font-size: 26px;
+  font-size: var(--text-5xl);
   letter-spacing: -0.01em;
 }
 
@@ -51,20 +51,22 @@
 
 .pill {
   padding: 4px 12px;
-  border-radius: 20px;
-  font-size: 12.5px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
   font-weight: 600;
   letter-spacing: 0;
 }
 
 .light {
-  background: #eef3fb;
-  color: #2c5a9a;
+  background: var(--info-tint);
+  color: var(--info);
 }
 
+/* .heavy = scans saved before "standard" was renamed */
+.standard,
 .heavy {
-  background: #2a2326;
-  color: #fff;
+  background: var(--dark-raised);
+  color: var(--on-dark);
 }
 
 .meta {
@@ -77,7 +79,7 @@
   margin: 0 0 18px;
   padding: 12px 16px;
   border-radius: var(--radius);
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 
 .failed {
@@ -86,8 +88,8 @@
 }
 
 .running {
-  background: #eef3fb;
-  color: #2c5a9a;
+  background: var(--info-tint);
+  color: var(--info);
 }
 
 .stats {
@@ -106,7 +108,7 @@
 }
 
 .stat b {
-  font-size: 26px;
+  font-size: var(--text-5xl);
 }
 
 .high {
@@ -130,7 +132,7 @@
   margin-top: 10px;
   overflow: hidden;
   border-radius: 3px;
-  background: #ece6e8;
+  background: var(--track);
 }
 
 .bar span {
@@ -148,20 +150,18 @@
   text-align: center;
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 1100px) {
   .stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 720px) {
-  .page {
-    padding: 20px 16px 40px;
-  }
   .head {
     flex-direction: column;
   }
   .stats {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
 }

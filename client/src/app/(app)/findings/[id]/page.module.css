@@ -1,22 +1,22 @@
 .page {
-  max-width: 960px;
+  max-width: var(--container);
   margin: 0 auto;
-  padding: 28px 32px 48px;
+  padding: var(--page-padding);
 }
 
 .crumbs {
   margin-bottom: 14px;
-  font-size: 14px;
-  color: var(--muted, #7a6f73);
+  font-size: var(--text-base);
+  color: var(--muted);
 }
 
 .crumbs a {
-  color: var(--muted, #7a6f73);
+  color: var(--muted);
   text-decoration: none;
 }
 
 .crumbs a:hover {
-  color: var(--crimson, #b3123a);
+  color: var(--crimson);
   text-decoration: underline;
 }
 
@@ -35,55 +35,55 @@
 
 .title {
   margin: 8px 0 6px;
-  font-size: 24px;
+  font-size: var(--text-4xl);
   line-height: 1.25;
   letter-spacing: -0.01em;
 }
 
 .meta {
   margin: 0;
-  font-size: 14px;
-  color: var(--muted, #7a6f73);
+  font-size: var(--text-base);
+  color: var(--muted);
 }
 
 .rule {
-  font-size: 12px;
+  font-size: var(--text-xs);
   padding: 2px 6px;
   border-radius: 4px;
-  background: #f3eef0;
+  background: var(--neutral-tint);
 }
 
 .sev {
   display: inline-block;
   padding: 3px 10px;
   border-radius: 6px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #fff;
+  color: var(--on-accent);
 }
 
-.critical { background: #7a0019; }
-.high { background: #c62828; }
-.medium { background: #d97706; }
-.low { background: #2e7d4f; }
+.critical { background: var(--sev-critical); }
+.high { background: var(--sev-high); }
+.medium { background: var(--sev-medium); }
+.low { background: var(--sev-low); }
 
 .card {
   margin-bottom: 14px;
   padding: 18px 20px;
-  background: var(--surface, #fff);
-  border: 1px solid var(--line, #e6dfe1);
-  border-radius: var(--radius-lg, 12px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
 }
 
 .h2 {
   margin: 0 0 8px;
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--muted, #7a6f73);
+  color: var(--muted);
 }
 
 .text {
@@ -95,16 +95,16 @@
 .url {
   display: block;
   overflow-wrap: anywhere;
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 
 .file {
   margin: 8px 0 0;
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .ext {
-  color: var(--crimson, #b3123a);
+  color: var(--crimson);
   font-weight: 600;
   text-decoration: none;
 }

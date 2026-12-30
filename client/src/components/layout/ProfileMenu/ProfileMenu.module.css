@@ -28,9 +28,9 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--crimson), #5a0a20);
-  color: #fff;
-  font-size: 13px;
+  background: linear-gradient(135deg, var(--crimson), var(--crimson-deep));
+  color: var(--on-accent);
+  font-size: var(--text-sm);
   font-weight: 700;
 }
 
@@ -41,18 +41,18 @@
 }
 
 .name {
-  font-size: 13.5px;
+  font-size: var(--text-base);
   font-weight: 600;
 }
 
 .email {
-  font-size: 11.5px;
+  font-size: var(--text-xs);
   color: var(--muted);
 }
 
 .caret {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 .menu {
@@ -64,7 +64,7 @@
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 10px;
-  box-shadow: 0 14px 34px rgba(30, 26, 28, 0.14);
+  box-shadow: var(--shadow-lg);
 }
 
 .item {
@@ -76,7 +76,7 @@
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-base);
   text-align: left;
   text-decoration: none;
   cursor: pointer;
@@ -89,7 +89,7 @@
 .hint {
   display: block;
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--muted);
 }
 
@@ -110,8 +110,8 @@
 
 .error {
   margin: 4px 12px 8px;
-  font-size: 0.8rem;
-  color: var(--danger, --crimson);
+  font-size: var(--text-2xs);
+  color: var(--danger);
 }
 
 @media (max-width: 720px) {
