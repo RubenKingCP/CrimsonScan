@@ -1,299 +1,119 @@
 # CrimsonScan
 
-A web security scanner: a user submits a URL they own, the API runs **Nuclei** (Light) or **Katana + Nuclei DAST** (Standard) against it, and the client shows the findings mapped to the OWASP Top 10.
+**A free pre-launch security check for people who just deployed a website.**
+Give CrimsonScan a URL, it runs real scanners against it and shows what it found, mapped to the [OWASP Top 10:2025](https://owasp.org/Top10/), with a short description and a link to a Learn page for its category.
 
-```
-Browser ──► app.rubenking.me  (Vercel, Next.js 16, folder client/)
-   │
-   └─────► api.rubenking.me  (Cloudflare edge, HTTPS)
-                 │  outbound-only Cloudflare Tunnel "crimsonscan" (no router ports open)
-                 ▼
-          home server (Debian) ── docker compose
-             ├─ cloudflared   ──► http://api:4000          (profile: prod)
-             └─ api (Express + TS, Nuclei, Katana, Chromium) ──► MongoDB Atlas
-```
+**Live demo: [app.rubenking.me](https://app.rubenking.me)** (sign up with email, GitHub or Google)
 
-| Part | Where it runs | Deploys how |
-|---|---|---|
-| `client/` | Vercel project `crimson-scan` | Automatically on push to `main` |
-| `server/` | Docker on the home server, `~/CrimsonScan` | `git pull && docker compose up -d --build` |
-| Database | MongoDB Atlas | n/a |
-| Email | Resend (`no-reply@resend.rubenking.me`) | n/a |
-
-> Items marked **(verify)** are written from project notes and not checked against the repo. Check them once.
+> Scans are limited to an allowlist of deliberately vulnerable demo sites, such as [OWASP Juice Shop](https://demo.owasp-juice.shop). The scanner runs from a home server, so it never scans sites that have not been approved.
 
 ---
 
-## 1. Run locally (development, Fedora)
+## What it does
 
-Requirements: Git, Node 24, Docker CE with the Compose plugin.
+| Scan | What runs | Typical time |
+|---|---|---|
+| **Light** | [Nuclei](https://github.com/projectdiscovery/nuclei) with 48 hand-picked templates (misconfigurations, exposed files, CORS, open redirect, LFI, missing security headers), each mapped to an OWASP category | about 1 minute |
+| **Standard** | Light, then a [Katana](https://github.com/projectdiscovery/katana) crawl of the site and `nuclei -dast`, which fuzzes the query parameters of up to 50 crawled URLs (SQL injection, XSS, open redirect, CRLF, LFI and more) | a few minutes |
+
+After a scan you get:
+
+- a list of findings with severity (critical, high, medium, low), the URL and the matching OWASP category;
+- a detail page per finding, where you can mark it as open, closed or ignored;
+- a public **Learn** section with one page per OWASP Top 10 category;
+- a dashboard with your recent scans and the most common issues.
+
+Most free "vibe-code" scanners only make passive checks, such as headers and exposed files. CrimsonScan's Standard scan also crawls the site and sends active test payloads, which is how it finds injection bugs.
+
+## How it works
+
+```
+Browser ──► app.rubenking.me   Next.js 16 on Vercel            (client/)
+   │
+   └─────► api.rubenking.me    Cloudflare edge, HTTPS
+                 │  outbound-only Cloudflare Tunnel (no open router ports)
+                 ▼
+          home server ── Docker Compose
+             ├─ cloudflared
+             └─ api: Express + TypeScript, Nuclei, Katana, Chromium   (server/)
+                    └─► MongoDB Atlas
+```
+
+1. The client sends `POST /scans` with the target URL and scan type.
+2. The API validates the input (Zod), checks the URL against the SSRF guard and the scan allowlist, applies a rate limit and allows one active scan per user.
+3. A queue runs the scan pipeline in the background: Nuclei for Light, then Katana and Nuclei DAST for Standard. Crawled URLs are kept on the target host, deduplicated by URL shape and capped per site section.
+4. Findings are stored in MongoDB and the client polls the scan page until it is done.
+
+| Part | Stack |
+|---|---|
+| Client | Next.js 16 (App Router, server components, `proxy.ts`), React 19, CSS Modules, TypeScript |
+| API | Node.js, Express 5, TypeScript (ESM), Mongoose, Zod, `express-session` with `connect-mongo` |
+| Auth | Email and password (bcrypt, email verification via Resend), GitHub OAuth, Google OAuth with PKCE |
+| Scanners | Nuclei, Katana, headless Chromium, inside the API's Docker image |
+| Delivery | GitHub Actions: type check, tests, build, `npm audit`, Docker build, then deploy over Tailscale |
+
+## Security of the scanner itself
+
+A scanner that sends requests from a home network is itself a risk, so the API has these guards:
+
+- **SSRF guard** (`server/src/utils/ssrf.ts`): blocks loopback, private, link-local and carrier-grade NAT (`100.64.0.0/10`) addresses, including IPv4-mapped IPv6.
+- **Scan allowlist** (`server/src/utils/allowlist.ts`): only approved hostnames can be scanned, enforced on `POST /scans`.
+- **Rate limits** on auth routes and on new scans, and one active scan per user.
+- **Sessions** in an `HttpOnly`, `Secure` cookie (`crimsonscan.sid`), no tokens in `localStorage`.
+- **OAuth account linking** never attaches a provider login to an unverified email account.
+- **Container hardening**: memory, CPU and process limits, `cap_drop: ALL`, `no-new-privileges`.
+- **Frontend headers**: enforced Content Security Policy, `X-Frame-Options`, `nosniff`, `Referrer-Policy`.
+
+## Run it locally
+
+Requirements: Git, Node.js 22 or newer, Docker with the Compose plugin.
 
 ```bash
-git clone <repo-url> CrimsonScan && cd CrimsonScan
+git clone https://github.com/RubenKingCP/CrimsonScan.git && cd CrimsonScan
 
-# Server config
-cp server/.env.example server/.env      # then fill it in, see section 3
-# Local values: NODE_ENV=development, CLIENT_URL=http://localhost:3000,
-# SERVER_URL=http://localhost:4000, COOKIE_DOMAIN empty
-
-# API in Docker (no root .env / no COMPOSE_PROFILES -> cloudflared does NOT start)
+# API (with the scanners) in Docker
+cp server/.env.example server/.env      # fill it in, see docs/DEPLOY.md section 3
 docker compose up -d --build
 curl -i http://127.0.0.1:4000/health
 
 # Client
 cd client
 npm ci
-npm run dev                              # http://localhost:3000
+NEXT_PUBLIC_API_URL=http://localhost:4000 npm run dev    # http://localhost:3000
 ```
 
-Running the API without Docker also works (`cd server && npm ci && npm run dev` **(verify script name)**), but then you need `nuclei`, `katana` and Chromium on the host and must point `NUCLEI_PATH`, `KATANA_PATH`, `CHROMIUM_PATH` at them (on Fedora Chromium is `/usr/bin/chromium-browser`). Docker is the simpler path.
+Set `SCAN_ALLOWLIST` in `server/.env` to the demo hosts you want to scan, for example `demo.owasp-juice.shop`.
 
----
-
-## 2. Set up the server on a new machine
-
-Tested on Debian trixie, x86_64. The steps assume the app lives in `~/CrimsonScan`.
-
-### 2.1 Docker
+Checks that CI also runs:
 
 ```bash
-# Install Docker Engine + Compose plugin (official Debian instructions: docs.docker.com/engine/install/debian/)
-sudo systemctl enable --now docker
-sudo usermod -aG docker "$USER"          # log out and back in
-docker compose version
+cd server && npm ci && npx tsc --noEmit && npm test && npm run build
+cd client && npm ci && npm run build
 ```
 
-### 2.2 Get the code (read-only deploy key)
+Deployment, environment variables, rollback and debugging are in **[docs/DEPLOY.md](docs/DEPLOY.md)**.
 
-```bash
-ssh-keygen -t ed25519 -f ~/.ssh/crimsonscan_deploy -N "" -C "rubenserver deploy"
-cat ~/.ssh/crimsonscan_deploy.pub
-```
+## Results
 
-GitHub → repo → Settings → Deploy keys → Add key → paste it, **leave "Allow write access" off**.
+How well the scans find known vulnerabilities on public test sites, before and after changes, is in **[docs/BENCHMARK.md](docs/BENCHMARK.md)**.
 
-```bash
-cat >> ~/.ssh/config <<'EOF'
-Host github-crimsonscan
-  HostName github.com
-  User git
-  IdentityFile ~/.ssh/crimsonscan_deploy
-  IdentitiesOnly yes
-EOF
+One example: on Google's [Firing Range](https://public-firing-range.appspot.com), the Standard scan found **0** XSS issues on 7 Dec 2026. After crawled URLs were shared across site sections and deduplicated by shape, it found **9 reflected XSS and 4 open redirects** in production (23 Dec 2026).
 
-git clone git@github-crimsonscan:<owner>/<repo>.git ~/CrimsonScan
-cd ~/CrimsonScan && git switch main
-```
+## Roadmap
 
-### 2.3 Config files (never committed)
+Work planned before the course deadline (18 Jan 2027). None of these are live yet:
 
-Two `.env` files are needed. Both must be in `.gitignore`.
+- admin page to manage the scan allowlist;
+- a time limit for every scan and a progress bar with scan phases;
+- explanation and fix advice per vulnerability category, and grouping of identical findings;
+- a scan of a GitHub repository with [Semgrep](https://semgrep.dev), and linking a live finding to the file and line that causes it;
+- PKCE for GitHub login, a read-only container filesystem and tests for the auth routes.
 
-**Root `.env`** (next to `docker-compose.yml`, read by Compose itself):
+## Use responsibly
 
-```dotenv
-COMPOSE_PROFILES=prod
-TUNNEL_TOKEN=<cloudflare-tunnel-token>
-```
+Only scan systems you own or have written permission to test. Active scanning of other people's sites can be illegal.
 
-**`server/.env`**: see section 3. Then lock both down:
+## About
 
-```bash
-chmod 600 .env server/.env
-```
-
-### 2.4 Cloudflare Tunnel
-
-Only needed if the tunnel does not exist yet (or you want a fresh token).
-
-1. Cloudflare → Zero Trust → Networks → Tunnels → Create → Cloudflared → name `crimsonscan`.
-2. Copy the token (the part after `--token`) into `TUNNEL_TOKEN` in the root `.env`.
-3. Public hostname: `api.rubenking.me` → Service **HTTP** → `api:4000` (`api` is the Compose service name, not `localhost`).
-
-A token belongs to one tunnel: if the old machine still runs `cloudflared` with the same token, stop it first, or both will serve traffic.
-
-### 2.5 MongoDB Atlas IP allowlist
-
-```bash
-curl -4 https://ifconfig.me             # public IP of this network
-```
-
-Atlas → Network Access → Add IP Address → `<ip>/32`.
-
-The home IP is **dynamic**. If the API logs a Mongo connection/selection timeout after a router restart, the IP probably changed: repeat this step.
-
-### 2.6 First start
-
-```bash
-cd ~/CrimsonScan
-docker compose up -d --build            # first build takes several minutes (Chromium, templates)
-docker compose ps                       # api should be "healthy", cloudflared "running"
-docker compose logs -f cloudflared      # look for "Registered tunnel connection"
-curl -i http://127.0.0.1:4000/health
-curl -i https://api.rubenking.me/health
-```
-
-Then open https://app.rubenking.me, log in, and check in DevTools that the `crimsonscan.sid` cookie has `Domain=.rubenking.me`, `Secure`, `HttpOnly`. Run one Light scan on an allowlisted target (e.g. `https://demo.owasp-juice.shop`).
-
-Both services have `restart: unless-stopped`, so they come back after a reboot as long as Docker is enabled.
-
----
-
-## 3. Environment variables (`server/.env`)
-
-Validated at boot (Zod). The API refuses to start and lists every problem if something is wrong.
-
-```dotenv
-# --- runtime ---
-NODE_ENV=production
-SERVER_PORT=4000
-CLIENT_URL=https://app.rubenking.me        # no trailing slash; http://localhost:3000 locally
-SERVER_URL=https://api.rubenking.me        # http://localhost:4000 locally
-
-# --- database / session ---
-MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>/<db>?retryWrites=true&w=majority
-SESSION_SECRET=<at-least-32-random-chars>  # openssl rand -base64 48
-COOKIE_NAME=crimsonscan.sid
-COOKIE_DOMAIN=.rubenking.me                # required in production, empty locally
-
-# --- OAuth ---
-GITHUB_CLIENT_ID=<github-client-id>
-GITHUB_CLIENT_SECRET=<github-client-secret>
-# callback = ${SERVER_URL}/auth/github/callback
-GOOGLE_CLIENT_ID=<google-client-id>        # (verify names)
-GOOGLE_CLIENT_SECRET=<google-client-secret>
-
-# --- email ---
-RESEND_API_KEY=<resend-api-key>
-MAIL_FROM=no-reply@resend.rubenking.me     # (verify exact format, e.g. "CrimsonScan <...>")
-
-# --- scanning ---
-SCAN_ALLOWLIST=demo.owasp-juice.shop,ginandjuice.shop   # bare hostnames, comma-separated, NO https:// or paths (verify separator)
-```
-
-Set **inside `docker-compose.yml`** (they override `env_file`, do not put them in `server/.env` for Docker):
-
-| Variable | Value in the container |
-|---|---|
-| `NUCLEI_PATH` | `/usr/local/bin/nuclei` |
-| `KATANA_PATH` | `/usr/local/bin/katana` **(verify)** |
-| `CHROMIUM_PATH` | `/usr/bin/chromium` |
-| `KATANA_HEADLESS` | `true` / `false`: kill-switch for headless crawling |
-
-Rules:
-- Use absolute paths. `~` is **not** expanded in `.env` files.
-- No quotes needed around values; no spaces around `=`.
-- After changing `server/.env`: `docker compose up -d` (recreates the container). A plain `restart` does not reload `env_file`.
-
-Client (Vercel → Project → Settings → Environment Variables): `API_URL_INTERNAL=https://api.rubenking.me` plus the public API URL variable the client uses **(verify name)**. Changing them needs a redeploy.
-
----
-
-## 4. Container limits (current compose)
-
-| Setting | api | Why |
-|---|---|---|
-| `mem_limit` / `memswap_limit` | `4g` / `4g` | headless Chromium; `memswap_limit` must be ≥ `mem_limit` or Compose errors |
-| `shm_size` | `256m` | Chromium crashes with Docker's default 64 MB `/dev/shm` |
-| `pids_limit` | `512` | Chromium spawns many processes |
-| `security_opt` / `cap_drop` | `no-new-privileges`, `ALL` | hardening |
-
-The host also runs other services (vaultwarden, dockge, ...), which is why the limits and the SSRF private-range blocklist matter.
-
----
-
-## 5. Every time you change something
-
-All edits happen **on the PC**. The server only pulls.
-
-```bash
-# --- on the PC ---
-cd client && npm run build && cd ..      # must pass, or Vercel will fail
-cd server && npm run build && cd ..      # TypeScript must compile
-docker compose up -d --build             # optional: test the API image locally
-git add -A && git commit -m "feat: ..."
-git push origin main                     # Vercel deploys client/ automatically
-```
-
-```bash
-# --- on the server (SSH over Tailscale) ---
-ssh rubenserver
-cd ~/CrimsonScan
-git switch main                          # only if you were on another branch
-git pull
-docker compose up -d --build
-docker compose ps
-docker compose logs -f api               # Ctrl+C to stop following
-```
-
-What needs what:
-
-| You changed | Action |
-|---|---|
-| Only `client/` | Nothing on the server. Watch the Vercel deployment. |
-| `server/` code, `Dockerfile`, `docker-compose.yml` | `git pull && docker compose up -d --build` |
-| Only `server/.env` | `docker compose up -d` (no build needed) |
-| Root `.env` (tunnel token) | `docker compose up -d` |
-| New Nuclei templates only | `docker compose build --no-cache api && docker compose up -d` **(verify: templates are baked into the image at build time)** |
-
-Housekeeping every few deploys: `docker image prune -f` (old images pile up after each `--build`).
-
----
-
-## 6. Rollback
-
-```bash
-cd ~/CrimsonScan
-git log --oneline -n 10
-git checkout 58540bc                     # or any known-good commit
-docker compose up -d --build
-```
-
-This leaves the repo in "detached HEAD". When the fix is pushed to `main`, go back with `git switch main && git pull && docker compose up -d --build`.
-
-For the client: Vercel → Deployments → pick a previous one → **Promote to Production** / Instant Rollback.
-
----
-
-## 7. Sanity checks and debugging
-
-```bash
-# Tool versions inside the container
-docker compose exec -T api sh -c '$NUCLEI_PATH -version < /dev/null'
-docker compose exec -T api sh -c '$KATANA_PATH -version < /dev/null'
-docker compose exec -T api sh -c '$CHROMIUM_PATH --version < /dev/null'
-
-# Nuclei by hand (DAST on a known-vulnerable endpoint, expect sqli-error-based within seconds)
-docker compose exec -T api sh -c \
-  '$NUCLEI_PATH -u "https://demo.owasp-juice.shop/rest/products/search?q=test" -dast -silent < /dev/null'
-
-# Katana by hand, headless
-docker compose exec -T api sh -c \
-  '$KATANA_PATH -u https://demo.owasp-juice.shop -hl -nos -xhr -fs fqdn -scp $CHROMIUM_PATH -d 2 -ct 1m -silent < /dev/null'
-
-# Resource usage while a scan runs
-docker stats crimsonscan-api   # or: docker compose top api   (verify container name with docker compose ps)
-```
-
-`< /dev/null` matters: without it Nuclei/Katana inside `exec -T` may wait for stdin and hang.
-
-Common problems:
-
-| Symptom | Likely cause |
-|---|---|
-| API exits on boot with `Invalid server/.env` | a variable missing or wrong; the message lists which |
-| Mongo timeouts after a router restart | home IP changed → update Atlas allowlist |
-| `api.rubenking.me` returns Cloudflare 502/1033 | `cloudflared` not running, or api unhealthy (`docker compose ps`) |
-| Login works but you are logged out immediately | cookie not `Secure`/wrong domain: check `NODE_ENV=production`, `COOKIE_DOMAIN`, `trust proxy` |
-| CORS error in the browser | `CLIENT_URL` has a trailing slash or wrong scheme |
-| Scan rejected "target not allowed" | hostname not in `SCAN_ALLOWLIST` (bare hostname, no `https://`) |
-| Headless crawl crashes / hangs | `shm_size`, `pids_limit`, or memory; set `KATANA_HEADLESS=false` as a quick switch-off |
-
----
-
-## 8. Security notes for the operator
-
-- Scans leave from the **home IP**. Keep `SCAN_ALLOWLIST` tight until domain ownership verification exists.
-- The SSRF guard must block private ranges, including `100.64.0.0/10` (Tailscale) and Docker networks, because the scanner sits next to other home services.
-- Never commit `.env`, `server/.env`, the tunnel token or the deploy key.
-- SSH to the server only over Tailscale; nothing is port-forwarded on the router.
+CrimsonScan is a university course project (CEID, University of Patras) by Konstantinos Laios.
+Licensed under the [GNU GPL v3](LICENSE).
