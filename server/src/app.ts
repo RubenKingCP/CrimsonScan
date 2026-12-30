@@ -21,6 +21,7 @@ import scansRouter from "./routes/scans.js";
 import findingsRouter from "./routes/findings.js";
 import statsRouter from "./routes/stats.js";
 import passwordRouter from "./routes/auth/password.js";
+import githubAppRouter from "./routes/githubApp.js";
 
 // Express definition
 const app = express();
@@ -74,6 +75,9 @@ app.use("/stats", statsRouter);
 
 // Password router
 app.use("/auth", passwordRouter);
+
+// GitHub App (private repos for code scans)
+app.use("/github-app", githubAppRouter);
 
 // Error handler
 app.use(errorHandler);

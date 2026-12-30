@@ -66,3 +66,4 @@ export const scanLimiter = rateLimit({
     keyGenerator: (req) => String(req.session.userId), // Count per user, not per IP
     message: { error: "Too many scans started, please try again later." }
 });
+export const githubAppLimiter = createOAuthLimiter();

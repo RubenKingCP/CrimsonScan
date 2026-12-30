@@ -1,4 +1,6 @@
 // server/src/config/env.ts
+import { createPrivateKey, type KeyObject } from "node:crypto";
+
 const errors: string[] = []; // collect every problem, throw once at the end
 
 /** Parses SERVER_PORT; defaults when unset, records an error if invalid. */
@@ -151,6 +153,62 @@ function getOptionalVar(name: string): string | undefined {
     return value === undefined || value === "" ? undefined : value;
 }
 
+/** Settings of the CrimsonScan GitHub App, used only to read private repos. */
+export type GithubAppConfig = {
+    /** URL name of the App, as in github.com/apps/<slug>. */
+    readonly slug: string;
+    /** Client ID: issuer of the App JWT and client_id of the OAuth flow. */
+    readonly clientId: string;
+    readonly clientSecret: string;
+    /** Parsed RSA private key that signs the App JWT. */
+    readonly privateKey: KeyObject;
+    readonly redirectUri: string;
+};
+
+const GITHUB_APP_VARS = [
+    "GITHUB_APP_SLUG",
+    "GITHUB_APP_CLIENT_ID",
+    "GITHUB_APP_CLIENT_SECRET",
+    "GITHUB_APP_PRIVATE_KEY_BASE64",
+] as const;
+
+/**
+ * Reads the GitHub App settings. All four variables or none:
+ * none = private repo scans are off and the API still boots.
+ * The private key is a PEM file encoded as one base64 line, so it fits in .env.
+ */
+function getGithubApp(serverUrl: string): GithubAppConfig | undefined {
+    const values = GITHUB_APP_VARS.map((name): string => process.env[name]?.trim() ?? "");
+    const [slug = "", clientId = "", clientSecret = "", keyBase64 = ""] = values;
+    const setCount: number = values.filter((v: string): boolean => v !== "").length;
+
+    if (setCount === 0) return undefined;
+    if (setCount !== GITHUB_APP_VARS.length) {
+        errors.push(`Set all of ${GITHUB_APP_VARS.join(", ")} or none of them`);
+        return undefined;
+    }
+    if (!/^[a-z0-9-]+$/.test(slug)) {
+        errors.push(`GITHUB_APP_SLUG must look like "crimsonscan", got "${slug}"`);
+        return undefined;
+    }
+
+    let privateKey: KeyObject;
+    try {
+        privateKey = createPrivateKey(Buffer.from(keyBase64, "base64").toString("utf8"));
+    } catch {
+        errors.push("GITHUB_APP_PRIVATE_KEY_BASE64 is not a base64-encoded PEM private key");
+        return undefined;
+    }
+    if (privateKey.asymmetricKeyType !== "rsa") {
+        errors.push("GITHUB_APP_PRIVATE_KEY_BASE64 must be the RSA key GitHub generated");
+        return undefined;
+    }
+
+    return { slug, clientId, clientSecret, privateKey, redirectUri: `${serverUrl}/github-app/callback` };
+}
+
+const githubApp: GithubAppConfig | undefined = getGithubApp(serverUrl);
+
 // Headless first: CHROMIUM_PATH is required only when it's on
 const katanaHeadless: boolean = getBool("KATANA_HEADLESS", false);
 
@@ -181,6 +239,7 @@ export const env = {
     GITHUB_API_TOKEN: getOptionalVar("GITHUB_API_TOKEN"), // string | undefined
     NODE_ENV: nodeEnv,
     scanAllowlist,
+    githubApp, // undefined = private repo scans are off
 } as const;
 
 // Fail once with every problem, so the .env is fixed in one go

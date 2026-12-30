@@ -1,5 +1,16 @@
 import mongoose from "mongoose";
 
+// One GitHub App installation this user proved they can access (see routes/githubApp.ts).
+// Only ids and names: no token is ever stored.
+const githubInstallationSchema = new mongoose.Schema(
+  {
+    installationId: { type: Number, required: true },
+    accountLogin: { type: String, required: true },   // user or organization that installed the App
+    accountType: { type: String, enum: ["User", "Organization"], required: true },
+  },
+  { _id: false }
+);
+
 const userSchema = new mongoose.Schema(
   {
     // Profile
@@ -20,6 +31,10 @@ const userSchema = new mongoose.Schema(
     // Password reset
     resetTokenHash: { type: String, select: false },
     resetTokenExpiryDate: { type: Date, select: false },
+
+    // GitHub App (private repo scans). githubAppUserId = the GitHub account that proved access
+    githubAppUserId: { type: String },
+    githubInstallations: { type: [githubInstallationSchema], default: [] },
 
     // Sessions
     sessionVersion: { type: Number, default: 0 },
