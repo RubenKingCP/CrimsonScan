@@ -121,3 +121,80 @@
   color: var(--muted);
   font-size: 13.5px;
 }
+
+/* ---------- grouped rows (same problem at several URLs) ---------- */
+
+/* plain title link: no stretched ::after, the row holds other links */
+.groupLink {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.groupLink:hover,
+.groupLink:focus-visible {
+  color: var(--crimson);
+  text-decoration: underline;
+}
+
+/* "×9" next to the title */
+.count {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 8px;
+  border-radius: 20px;
+  background: var(--crimson-tint);
+  color: var(--crimson);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.places summary {
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.places summary:hover {
+  color: var(--crimson);
+}
+
+.places summary:focus-visible {
+  outline: 2px solid var(--crimson);
+  outline-offset: 2px;
+}
+
+.placeList {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.placeList li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.placeLink {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.placeLink:hover,
+.placeLink:focus-visible {
+  color: var(--crimson);
+  text-decoration: underline;
+}
+
+/* status cell when members differ: "2 open · 1 solved" */
+.statusMix {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
