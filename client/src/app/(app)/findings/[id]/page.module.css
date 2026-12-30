@@ -92,6 +92,33 @@
   white-space: pre-line; /* keep the scanner's line breaks */
 }
 
+.text + .text {
+  margin-top: 10px;
+}
+
+/* Scanner's own text, shown under our explanation */
+.note {
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted, #7a6f73);
+  white-space: pre-line;
+}
+
+.steps {
+  margin: 0;
+  padding-left: 22px;
+  line-height: 1.6;
+}
+
+.steps li + li {
+  margin-top: 6px;
+}
+
+.learn {
+  margin: 0 0 8px;
+}
+
 .url {
   display: block;
   overflow-wrap: anywhere;
