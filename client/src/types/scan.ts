@@ -1,5 +1,5 @@
 import type { SeverityCounts } from "./stats";
-import type { Finding } from "./findings";
+import type { Finding, RepoSource } from "./findings";
 
 /**
  * Every status a scan can be in. Must match the server's SCAN_STATUSES.
@@ -14,7 +14,7 @@ export type ScanStatus = (typeof SCAN_STATUSES)[number];
  * Scan types the API accepts. Must match the server's SCAN_TYPES.
  * - light:    curated nuclei checks on the base URL (~1 min)
  * - standard: light + katana crawl + nuclei -dast (~3-5 min)
- * - code:     Semgrep on a public GitHub repo (~1 min)
+ * - code:     Semgrep on a GitHub repo, public or shared through the GitHub App (~1 min)
  */
 export const SCAN_TYPES = ["light", "standard", "code"] as const;
 
@@ -28,7 +28,7 @@ export type ScanType = (typeof SCAN_TYPES)[number];
 export const SCAN_TYPE_LABELS = {
   light: { label: "Light", hint: "Quick check (~1 min)" },
   standard: { label: "Standard", hint: "Crawls the site and fuzzes its parameters (~3-5 min)" },
-  code: { label: "Code", hint: "Reads a public GitHub repo's code with Semgrep (~1 min)" },
+  code: { label: "Code", hint: "Reads a GitHub repo's code with Semgrep (~1 min)" },
 } as const satisfies Record<ScanType, { readonly label: string; readonly hint: string }>;
 
 /** A scan as the API returns it (JSON: ids and dates are strings). */
@@ -47,8 +47,11 @@ export type Scan = {
   /** Only on failed scans. */
   readonly error?: string;
   readonly counts: SeverityCounts;
-  /** Code scans only. `sha` = the commit that was scanned, once the scan started. */
-  readonly repo?: { readonly owner: string; readonly name: string; readonly sha?: string };
+  /**
+   * Code scans only. `sha` = the commit that was scanned, once the scan started.
+   * `source` "app" = a private repo read through the GitHub App.
+   */
+  readonly repo?: { readonly owner: string; readonly name: string; readonly sha?: string; readonly source?: RepoSource };
 };
 
 /** One row of the scans list (dashboard + scans table). Matches the server's .select(). */

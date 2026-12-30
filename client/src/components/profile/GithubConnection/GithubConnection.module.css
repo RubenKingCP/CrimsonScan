@@ -1,0 +1,119 @@
+/* Same card look as the profile page; only shared variables, so a redesign changes one file. */
+.card {
+  margin-bottom: 14px;
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.h2 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.text {
+  margin: 0 0 14px;
+  line-height: 1.6;
+}
+
+.ok,
+.warn {
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  font-size: 14px;
+}
+
+.ok {
+  background: var(--surface-2, var(--crimson-tint));
+}
+
+.warn {
+  background: var(--crimson-tint);
+  color: var(--crimson);
+}
+
+.list {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.itemHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.link {
+  color: var(--crimson);
+  font-size: 13px;
+}
+
+.repos {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.button,
+.secondary {
+  display: inline-block;
+  padding: 8px 14px;
+  border-radius: var(--radius);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.button {
+  border: 1px solid var(--crimson);
+  color: var(--crimson);
+}
+
+.secondary {
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.button:hover,
+.button:focus-visible {
+  background: var(--crimson-tint);
+}
+
+.secondary:hover,
+.secondary:focus-visible {
+  border-color: var(--crimson);
+  color: var(--crimson);
+}

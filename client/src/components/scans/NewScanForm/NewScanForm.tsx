@@ -35,7 +35,7 @@ const SCAN_OPTIONS: readonly ScanOption[] = [
     value: "code",
     title: "Code",
     time: "~1 min",
-    description: "Semgrep · reads a public GitHub repo and points to the file and line of each problem.",
+    description: "Semgrep · reads a GitHub repo (public, or private once connected on your profile) and points to the file and line of each problem.",
   },
 ];
 
@@ -53,9 +53,9 @@ const WEBSITE_TEXT: TargetText = {
 };
 
 const REPO_TEXT: TargetText = {
-  label: "Public GitHub repository",
+  label: "GitHub repository",
   placeholder: "https://github.com/owner/repo",
-  consent: "This is my code or I have permission to check it. The code is only read, never run or stored.",
+  consent: "This is my code or I have permission to check it. The code is only read, never run, and deleted after the scan.",
 };
 
 /** Pure helper, so the JSX has no if/else: the scan type decides the texts. */

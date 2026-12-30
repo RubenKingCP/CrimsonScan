@@ -3,7 +3,7 @@
 // Inside (app)/ on purpose: the layout's session guard protects this page too.
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getFinding } from "@/api/server/findings";
+import { getFindingDetails, type FindingDetails } from "@/api/server/findings";
 import { formatDate } from "@/lib/format";
 import FindingStatusControl from "@/components/findings/FindingStatusControl";
 import CodeSnippet from "@/components/findings/CodeSnippet";
@@ -35,12 +35,13 @@ function fileLocation(filePath: string, start: number | undefined, end: number |
 /** One finding: what's wrong, how to fix it, where, and its status buttons. */
 export default async function FindingPage({ params }: FindingPageProps) {
   const { id } = await params;
-  const finding: Finding | null = await getFinding(id);
+  const details: FindingDetails | null = await getFindingDetails(id);
 
-  // (after this line TS must know finding is not null)
-  if (finding === null) {
+  // (after this line TS must know details is not null)
+  if (details === null) {
     notFound();
   }
+  const finding: Finding = details.finding;
   return (
     <div className={styles.page}>
       <nav className={styles.crumbs} aria-label="Breadcrumb">
@@ -85,6 +86,8 @@ export default async function FindingPage({ params }: FindingPageProps) {
             </a>
             {finding.lineNumber !== undefined && (
               <CodeSnippet
+                findingId={finding._id}
+                source={details.repoSource ?? "public"}
                 url={finding.url}
                 startLine={finding.lineNumber}
                 endLine={finding.endLineNumber ?? finding.lineNumber}

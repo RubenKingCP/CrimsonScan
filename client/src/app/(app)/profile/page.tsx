@@ -9,16 +9,28 @@ import { redirect } from "next/navigation";
 import { getMe } from "@/api/server/auth";
 import { initials } from "@/lib/format";
 import type { User } from "@/types/user";
+import GithubConnection from "@/components/profile/GithubConnection";
+import { GITHUB_CONNECT_RESULTS, type GithubConnectResult } from "@/types/githubApp";
 import styles from "./page.module.css";
+
+type ProfilePageProps = {
+  readonly searchParams: Promise<{ readonly github?: string | string[] }>;
+};
+
+/** ?github=... is user-editable: only known values pass, anything else shows nothing. */
+function toConnectResult(value: string | string[] | undefined): GithubConnectResult | null {
+  return GITHUB_CONNECT_RESULTS.find((r: GithubConnectResult): boolean => r === value) ?? null;
+}
 
 export const metadata: Metadata = {
   title: "My profile · CrimsonScan",
 };
 
 /** /profile: the logged-in user's account details. */
-export default async function ProfilePage(): Promise<ReactElement> {
+export default async function ProfilePage({ searchParams }: ProfilePageProps): Promise<ReactElement> {
   const user: User | null = await getMe();
   if (user === null) redirect("/login");
+  const { github } = await searchParams;
 
   return (
     <div className={styles.page}>
@@ -36,6 +48,8 @@ export default async function ProfilePage(): Promise<ReactElement> {
         </div>
       </section>
 
+
+      <GithubConnection result={toConnectResult(github)} />
 
       <section className={styles.card}>
         <h2 className={styles.h2}>Security</h2>
