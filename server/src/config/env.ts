@@ -1,4 +1,5 @@
 // server/src/config/env.ts
+import { HOSTNAME_PATTERN } from "../schemas/allowlist.js";
 const errors: string[] = []; // collect every problem, throw once at the end
 
 /** Parses SERVER_PORT; defaults when unset, records an error if invalid. */
@@ -106,9 +107,9 @@ const serverUrl: string = requireUrl("SERVER_URL");
 
 /**
  * Reads SCAN_ALLOWLIST: comma-separated bare hostnames (e.g. "demo.owasp-juice.shop").
- * Empty/unset in production is an error (would block every scan or, worse, tempt a bypass).
+ * Optional: these hosts are always allowed, on top of the ones admins add in the database.
  */
-function getScanAllowlist(nodeEnv: NodeEnv): ReadonlySet<string> {
+function getScanAllowlist(): ReadonlySet<string> {
     const raw: string = process.env.SCAN_ALLOWLIST?.trim() ?? "";
     const hosts: string[] = raw
         .split(",")
@@ -116,17 +117,14 @@ function getScanAllowlist(nodeEnv: NodeEnv): ReadonlySet<string> {
         .filter((h: string): boolean => h !== "");
 
     for (const host of hosts) {
-        if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host)) {
+        if (!HOSTNAME_PATTERN.test(host)) {
             errors.push(`SCAN_ALLOWLIST entry must be a bare hostname, got "${host}"`);
         }
-    }
-    if (hosts.length === 0 && nodeEnv === "production") {
-        errors.push("SCAN_ALLOWLIST must list at least one hostname in production");
     }
     return new Set(hosts);
 }
 
-const scanAllowlist: ReadonlySet<string> = getScanAllowlist(nodeEnv);
+const scanAllowlist: ReadonlySet<string> = getScanAllowlist();
 
 
 // Headless first: CHROMIUM_PATH is required only when it's on
