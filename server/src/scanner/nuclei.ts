@@ -3,6 +3,7 @@ import readline from "node:readline";
 import { env } from "../config/env.js";
 import type { ParsedFinding, Severity } from "../types/findings.js";
 import type { NucleiResult } from "../types/findings.js";
+import { categorize, readTags } from "./findingCategory.js";
 
 /** Severities we store as-is. */
 const SEVERITIES: readonly Severity[] = ["critical", "high", "medium", "low"];
@@ -120,6 +121,38 @@ export function buildTitle(raw: NucleiResult): string {
   return matcher ? `${raw.info.name}: ${matcher}` : raw.info.name;
 }
 
+/**
+ * Turns a checked Nuclei result into CrimsonScan's finding format.
+ * Shared by the light and the DAST scan so both store the same fields.
+ *
+ * @param raw - A JSONL line that passed {@link isNucleiResult}.
+ * @param severity - The already-narrowed severity (light maps info to low first).
+ * @param fallbackUrl - Used when Nuclei gives no matched-at.
+ * @returns The finding, with optional fields only when present.
+ * @example
+ * toParsedFinding(raw, "high", "https://demo.owasp-juice.shop");
+ * // { scanner: "nuclei", ruleId: "sqli-error-based", category: "sqli", ... }
+ */
+export function toParsedFinding(raw: NucleiResult, severity: Severity, fallbackUrl: string): ParsedFinding {
+  const templateId: string = raw["template-id"];
+  const cwe: string | undefined = raw.info.classification?.["cwe-id"]?.[0];
+  const rem: string | undefined = raw.info.remediation;
+  const category = categorize(templateId, readTags(raw.info.tags));
+
+  return {
+    scanner: "nuclei",
+    ruleId: templateId,
+    title: buildTitle(raw),
+    severity,
+    description: raw.info.description ?? raw.info.name,
+    url: raw["matched-at"] ?? fallbackUrl, // matched-at is optional
+    // Optional fields are only added when present (exactOptionalPropertyTypes).
+    ...(cwe && { cweId: cwe }),
+    ...(rem && { recommendation: rem }),
+    ...(category && { category }),
+  };
+}
+
 /** Hard limit for one scan. A stuck process is killed after this. */
 const TIMEOUT_MS = 10 * 60_000; // 10 minutes, generous for the curated list
 
@@ -191,20 +224,7 @@ export function runNuclei(target: string): Promise<ParsedFinding[]> {
       const severity = raw.info.severity === "info" ? "low" : raw.info.severity;
       if (!isSeverity(severity)) return; // narrows string to Severity
 
-      const cwe = raw.info.classification?.["cwe-id"]?.[0];
-      const rem = raw.info.remediation;
-
-      findings.push({
-        scanner: "nuclei",
-        ruleId: templateId,
-        title: buildTitle(raw),
-        severity, // already narrowed by isSeverity
-        description: raw.info.description ?? raw.info.name,
-        url: raw["matched-at"] ?? target, // matched-at is optional
-        // Optional fields are only added when present (exactOptionalPropertyTypes).
-        ...(cwe && { cweId: cwe }),
-        ...(rem && { recommendation: rem }),
-      });
+      findings.push(toParsedFinding(raw, severity, target));
     });
 
     proc.on("error", (err) => {

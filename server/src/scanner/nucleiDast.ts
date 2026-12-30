@@ -5,7 +5,7 @@ import { join } from "node:path";
 import readline from "node:readline";
 import { env } from "../config/env.js";
 import type { ParsedFinding } from "../types/findings.js";
-import { buildTitle, isNucleiResult, isSeverity } from "./nuclei.js";
+import { isNucleiResult, isSeverity, toParsedFinding } from "./nuclei.js";
 
 /** Hard limit for the DAST run. 50 URLs x fuzz templates finish well before this. */
 const DAST_TIMEOUT_MS = 6 * 60_000;
@@ -73,19 +73,7 @@ function spawnDast(listFile: string, fallbackUrl: string): Promise<ParsedFinding
       const severity = parsed.info.severity;
       if (!isSeverity(severity)) return; // also drops "info"
 
-      const cwe = parsed.info.classification?.["cwe-id"]?.[0];
-      const rem = parsed.info.remediation;
-
-      findings.push({
-        scanner: "nuclei",
-        ruleId: parsed["template-id"],
-        title: buildTitle(parsed),
-        severity,
-        description: parsed.info.description ?? parsed.info.name,
-        url: parsed["matched-at"] ?? fallbackUrl,
-        ...(cwe && { cweId: cwe }),
-        ...(rem && { recommendation: rem }),
-      });
+      findings.push(toParsedFinding(parsed, severity, fallbackUrl));
     });
 
     proc.on("error", (err: Error): void => {

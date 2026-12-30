@@ -4,6 +4,9 @@ export type FindingStatus = "open" | "closed" | "ignored";
 
 export type ScannerType = "nuclei" | "zap";
 
+/** Same list as server/src/scanner/findingCategory.ts (set from Nuclei tags). */
+export type FindingCategory = "sqli" | "xss" | "lfi" | "open-redirect" | "crlf";
+
 export type Finding = {
     readonly _id: string;
     readonly scanId: string;
@@ -14,6 +17,8 @@ export type Finding = {
     readonly cweId?: string;
     readonly description: string;
     readonly recommendation?: string;
+    /** Missing on findings saved before categories existed. */
+    readonly category?: FindingCategory;
     readonly url: string;
 
     // Temp fields for GitHub linking

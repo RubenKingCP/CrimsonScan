@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { findingStatusSchema } from "../schemas/scan.js";
+import { FINDING_CATEGORIES } from "../scanner/findingCategory.js";
 
 const findingSchema = new mongoose.Schema(
   {
@@ -16,6 +17,8 @@ const findingSchema = new mongoose.Schema(
     cweId: { type: String },
     description: { type: String, required: true },
     recommendation: { type: String },
+    // Picks the client's explanation + fix text (sqli, xss, ...). Optional: older findings have none.
+    category: { type: String, enum: FINDING_CATEGORIES },
 
     // Where it is
     url: { type: String, required: true },
