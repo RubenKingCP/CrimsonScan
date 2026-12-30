@@ -3,8 +3,9 @@ import { SCAN_TYPES } from "../types/scan.js";
 
 /**
  * Body of POST /scans.
- * - target: absolute http(s) URL, max 2048 chars. SSRF + allowlist checks run AFTER this.
- * - type:   one of SCAN_TYPES ("light" | "standard"); missing -> "light".
+ * - target: absolute http(s) URL, max 2048 chars. SSRF + allowlist checks run AFTER this
+ *           (for type "code": parseGithubRepo runs after this instead).
+ * - type:   one of SCAN_TYPES ("light" | "standard" | "code"); missing -> "light".
  */
 export const createScanSchema = z.object({
   target: z.string().trim().max(2048).pipe(z.url({ protocol: /^https?$/ })),

@@ -21,6 +21,8 @@ export default defineConfig({
             NUCLEI_PATH: "/bin/true",
             KATANA_PATH: "/bin/true",
             SCAN_ALLOWLIST: "example.com",
+            SEMGREP_PATH: "/bin/true",
+            SEMGREP_RULES: "/opt/rules/javascript",
         },
     },
 });

@@ -129,6 +129,28 @@ function getScanAllowlist(nodeEnv: NodeEnv): ReadonlySet<string> {
 const scanAllowlist: ReadonlySet<string> = getScanAllowlist(nodeEnv);
 
 
+/**
+ * Reads SEMGREP_RULES: comma-separated rule folders (e.g. "/opt/rules/javascript,/opt/rules/typescript").
+ * Each must be an absolute path, so a scan never depends on the working directory.
+ */
+function getSemgrepRules(): readonly string[] {
+    const raw: string = requireVar("SEMGREP_RULES");
+    const dirs: string[] = raw
+        .split(",")
+        .map((d: string): string => d.trim())
+        .filter((d: string): boolean => d !== "");
+    for (const dir of dirs) {
+        if (!dir.startsWith("/")) errors.push(`SEMGREP_RULES entries must be absolute paths, got "${dir}"`);
+    }
+    return dirs;
+}
+
+/** Optional token for api.github.com (60 -> 5000 requests/hour). Unset = no token. */
+function getOptionalVar(name: string): string | undefined {
+    const value: string | undefined = process.env[name]?.trim();
+    return value === undefined || value === "" ? undefined : value;
+}
+
 // Headless first: CHROMIUM_PATH is required only when it's on
 const katanaHeadless: boolean = getBool("KATANA_HEADLESS", false);
 
@@ -154,6 +176,9 @@ export const env = {
     KATANA_PATH: requireVar("KATANA_PATH"),
     KATANA_HEADLESS: katanaHeadless,               // kill-switch, default off
     CHROMIUM_PATH: getChromiumPath(katanaHeadless),
+    SEMGREP_PATH: requireVar("SEMGREP_PATH"),
+    SEMGREP_RULES: getSemgrepRules(),
+    GITHUB_API_TOKEN: getOptionalVar("GITHUB_API_TOKEN"), // string | undefined
     NODE_ENV: nodeEnv,
     scanAllowlist,
 } as const;

@@ -5,6 +5,8 @@ import { filterCrawledUrls } from "./crawlFilter.js";
 import { runKatana } from "./katana.js";
 import { runNuclei } from "./nuclei.js";
 import { runNucleiDast } from "./nucleiDast.js";
+import { runCodeScan } from "./codeScan.js";
+import type { CodeScanHooks } from "./codeScan.js";
 import { env } from "../config/env.js";
 
 /**
@@ -32,14 +34,25 @@ export function dedupeFindings(findings: readonly ParsedFinding[]): ParsedFindin
  * Runs the scanners for the chosen scan type.
  * - light:    curated nuclei checks on the base URL.
  * - standard: light + katana crawl + nuclei -dast on the crawled URLs.
+ * - code:     Semgrep on a public GitHub repo (no request ever goes to a website).
  * A failed crawl/DAST never loses the light results: it is logged and skipped.
  *
- * @param target - A URL that already passed validation, SSRF and allowlist checks.
+ * @param target - A URL that already passed validation, SSRF and allowlist checks
+ *   (for "code": a repo URL that passed parseGithubRepo).
  * @param type - The scan type stored on the Scan.
+ * @param hooks - Code scans only: callbacks such as onCommit.
  * @returns All findings for this scan.
- * @throws Only if the light nuclei run itself fails.
+ * @throws Only if the light nuclei run (or, for "code", any step) fails.
+ * @example
+ * const findings = await runScanPipeline("https://demo.owasp-juice.shop", "light");
  */
-export async function runScanPipeline(target: string, type: ScanType): Promise<ParsedFinding[]> {
+export async function runScanPipeline(
+  target: string,
+  type: ScanType,
+  hooks: CodeScanHooks = {},
+): Promise<ParsedFinding[]> {
+  if (type === "code") return runCodeScan(target, hooks);
+
   const light = await runNuclei(target);
   if (type === "light") return light;
 
