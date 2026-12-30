@@ -2,7 +2,7 @@ import Link from "next/link";
 import { formatScanDate, sumCounts } from "@/lib/format";
 import type { ScanListRow } from "@/types/scan";
 import styles from "./RecentScanCard.module.css";
-import { SCAN_TYPE_LABELS } from "@/types/scan";
+import { getScanTypeLabel } from "@/types/scan";
 
 const SEVERITIES = [
   { key: "critical", label: "Critical" },
@@ -18,8 +18,8 @@ export default function RecentScanCard({ scan }: { scan: ScanListRow }) {
     <Link href={`/scans/${scan._id}`} className={styles.card}>
       <div className={styles.head}>
         <span className={styles.site}>{scan.target}</span>
-        <span className={`${styles.pill} ${styles[scan.type]}`}>
-          {SCAN_TYPE_LABELS[scan.type].label}
+        <span className={`${styles.pill} ${styles[scan.type] ?? ""}`}>
+          {getScanTypeLabel(scan.type)}
         </span>
       </div>
       <time className={styles.date} dateTime={scan.createdAt}>
