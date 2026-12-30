@@ -43,7 +43,7 @@ export function getScan(scanId: string): Promise<ScanDetails> {
  * @param target - Public http(s) URL to scan.
  * @param type - "light" (Nuclei) or "heavy" (ZAP).
  * @returns The new scan's id (open it with {@link getScan}).
- * @throws {ApiError} 400 if the URL is invalid or blocked, 409 if a scan is already running.
+ * @throws {ApiError} 400 if the URL is invalid or blocked, 403 if the host is not on the allowlist, 409 if a scan is already running.
  */
 export function createScan(target: string, type: ScanType): Promise<CreateScanResponse> {
     return apiFetchRequired<CreateScanResponse>("/scans", {
