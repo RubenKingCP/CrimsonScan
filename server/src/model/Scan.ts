@@ -1,5 +1,5 @@
 import mongoose, { type HydratedDocument, type InferSchemaType, type Types } from "mongoose";
-import { SCAN_STATUSES, SCAN_TYPES } from "../types/scan.js";
+import { REPO_SOURCES, SCAN_STATUSES, SCAN_TYPES } from "../types/scan.js";
 
 const scanSchema = new mongoose.Schema(
   {
@@ -20,6 +20,8 @@ const scanSchema = new mongoose.Schema(
           owner: { type: String, required: true },
           name: { type: String, required: true },
           sha: { type: String },
+          // "app" = private repo read through the user's GitHub App installation
+          source: { type: String, enum: REPO_SOURCES, default: "public", required: true },
         },
         { _id: false },
       ),

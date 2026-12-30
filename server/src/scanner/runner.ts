@@ -1,5 +1,6 @@
 import { Scan, type ScanDocument } from "../model/Scan.js";
 import { Finding } from "../model/Finding.js";
+import { getUserRepoToken, REPO_ACCESS_MESSAGES } from "../utils/userRepoAccess.js";
 import { runScanPipeline } from "./pipeline.js";
 
 
@@ -74,6 +75,17 @@ async function replaceOlderScans(scan: ScanDocument): Promise<void> {
 }
 
 /**
+ * Gets the installation token for a private repo scan, or throws a message the UI can show.
+ * Checked again here, not only in POST /scans: the user may have disconnected GitHub since.
+ */
+async function privateRepoToken(scan: ScanDocument): Promise<string> {
+  if (!scan.repo) throw new Error("Code scan has no repository");
+  const access = await getUserRepoToken(scan.userId.toString(), scan.repo.owner, scan.repo.name);
+  if (!access.ok) throw new Error(REPO_ACCESS_MESSAGES[access.error]);
+  return access.token;
+}
+
+/**
  * Runs one claimed scan to completion and stores the result.
  * Never throws: any failure is recorded on the scan as status "failed",
  * because the caller is a timer with nobody waiting for errors.
@@ -85,6 +97,8 @@ export async function processScan(scan: ScanDocument): Promise<void> {
       onCommit: async (sha: string): Promise<void> => {
         await Scan.updateOne({ _id: scan._id }, { $set: { "repo.sha": sha } });
       },
+      // Private repos: a fresh token right before the download (a queued scan may wait > 1 hour)
+      ...(scan.repo?.source === "app" && { getToken: () => privateRepoToken(scan) }),
     });
 
     // Save all findings in one round-trip, linked to this scan.

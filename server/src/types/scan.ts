@@ -45,3 +45,12 @@ export type Scan = {
   readonly error?: string;
   readonly counts: SeverityCounts;
 };
+/**
+ * How a code scan reads its repo.
+ * - public: anyone can download it, no token.
+ * - app:    private repo, through the user's GitHub App installation (1-hour token, never stored).
+ */
+export const REPO_SOURCES = ["public", "app"] as const;
+
+/** "public" | "app" */
+export type RepoSource = (typeof REPO_SOURCES)[number];

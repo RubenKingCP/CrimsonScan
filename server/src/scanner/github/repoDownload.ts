@@ -30,7 +30,7 @@ export const DEFAULT_LIMITS: DownloadLimits = {
 export type DownloadRequest = GithubRepoRef & {
   /** The commit to download (from getCommitSha), so links stay exact. */
   readonly sha: string;
-  /** Optional token. Public repos: none. Private repos (later PR): a 1-hour installation token. */
+  /** Optional token. Public repos: none. Private repos: a 1-hour installation token, never stored. */
   readonly token?: string;
   /** Defaults to {@link DEFAULT_LIMITS}. */
   readonly limits?: DownloadLimits;
@@ -108,8 +108,44 @@ export async function extractRepoTarball(
   if (limitError !== null) throw limitError;
 }
 
+/** The only host a tarball may come from. */
+const CODELOAD_HOST = "codeload.github.com";
+
 /**
- * Downloads ONE commit of a public repo into a new temp folder.
+ * Where to download one commit's .tar.gz from.
+ * - Public repo (no token): codeload directly, the host the /tarball/ API redirects to anyway.
+ * - Private repo (installation token): ask api.github.com, which answers 302 with a
+ *   signed codeload URL valid for a few minutes. We read that Location ourselves instead of
+ *   following it, so the token is never sent to another host and the host is checked.
+ *
+ * @param request - Owner, repo, SHA and the optional token.
+ * @returns An https://codeload.github.com/... URL.
+ * @throws {Error} If GitHub does not answer with a codeload redirect.
+ * @example
+ * await tarballUrl({ owner: "OWASP", repo: "NodeGoat", sha }); // "https://codeload.github.com/OWASP/NodeGoat/tar.gz/<sha>"
+ */
+export async function tarballUrl(request: Pick<DownloadRequest, "owner" | "repo" | "sha" | "token">): Promise<string> {
+  const { owner, repo, sha, token } = request;
+  if (token === undefined) return `https://${CODELOAD_HOST}/${owner}/${repo}/tar.gz/${sha}`;
+
+  const res: Response = await fetch(`https://api.github.com/repos/${owner}/${repo}/tarball/${sha}`, {
+    headers: githubHeaders("application/vnd.github+json", token),
+    redirect: "manual",
+    signal: AbortSignal.timeout(15_000),
+  });
+  const location: string | null = res.headers.get("location");
+  if (res.status !== 302 || location === null) {
+    throw new Error(`Private repository download failed with HTTP ${res.status}`);
+  }
+  const url = new URL(location);
+  if (url.protocol !== "https:" || url.hostname !== CODELOAD_HOST) {
+    throw new Error("Private repository download redirected to an unexpected host");
+  }
+  return url.toString();
+}
+
+/**
+ * Downloads ONE commit of a repo (public, or private with a token) into a new temp folder.
  * The download step is kept apart from the Semgrep step on purpose: the
  * private-repos PR only swaps the token here, and Semgrep never changes.
  *
@@ -129,10 +165,10 @@ export async function downloadRepo(request: DownloadRequest): Promise<string> {
   const dir: string = await mkdtemp(path.join(tmpdir(), "crimsonscan-repo-"));
 
   try {
-    // codeload is where GitHub's /tarball/ API redirects to. Fixed host, values validated.
-    // (With a token, the private-repos PR switches to api.github.com/repos/{o}/{r}/tarball/{sha}.)
-    const res: Response = await fetch(`https://codeload.github.com/${owner}/${repo}/tar.gz/${sha}`, {
-      headers: githubHeaders("application/octet-stream", token),
+    const res: Response = await fetch(await tarballUrl({ owner, repo, sha, ...(token !== undefined && { token }) }), {
+      // Public: no auth. Private: the signed codeload URL already carries its own short token.
+      // (Not githubHeaders(): its default token must not reach codeload.)
+      headers: { Accept: "application/octet-stream", "User-Agent": "CrimsonScan" },
       redirect: "error",
       signal: AbortSignal.timeout(limits.timeoutMs), // covers the body too, not only the headers
     });

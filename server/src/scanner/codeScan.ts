@@ -1,6 +1,6 @@
 import type { ParsedFinding } from "../types/findings.js";
 import { parseGithubRepo } from "../utils/githubRepo.js";
-import { getCommitSha, getPublicRepoInfo } from "./github/repoApi.js";
+import { getAppRepoInfo, getCommitSha, getPublicRepoInfo } from "./github/repoApi.js";
 import { downloadRepo, removeRepoDir } from "./github/repoDownload.js";
 import { runSemgrep } from "./semgrep.js";
 import { toCodeFindings } from "./semgrepFindings.js";
@@ -9,11 +9,16 @@ import { toCodeFindings } from "./semgrepFindings.js";
 export type CodeScanHooks = {
   /** Called once the commit is known, before the download (the runner stores it on the scan). */
   readonly onCommit?: (sha: string) => Promise<void>;
+  /**
+   * Private repos only: returns a fresh installation token (1 hour, read-only, this repo only).
+   * Called once at the start of the scan, never stored. Absent = public repo, no token.
+   */
+  readonly getToken?: () => Promise<string>;
 };
 
 /**
  * A code scan, in three separate steps:
- * 1. GitHub: check the repo is public, pin the default branch to a commit SHA.
+ * 1. GitHub: check the repo is public (or get a token for a private one), pin the default branch to a commit SHA.
  * 2. Download: that commit's tarball into a temp folder.
  * 3. Semgrep: read the code, turn the results into findings.
  * The temp folder is deleted in `finally`, also when Semgrep fails.
@@ -31,11 +36,13 @@ export async function runCodeScan(target: string, hooks: CodeScanHooks = {}): Pr
   if (ref === null) throw new Error("Code scan target is not a GitHub repository URL");
 
   const startedAt: number = Date.now();
-  const info = await getPublicRepoInfo(ref);
-  const sha: string = await getCommitSha(ref, info.defaultBranch);
+  // The token only lives in this function call: it is never written to the DB or logs.
+  const token: string | undefined = await hooks.getToken?.();
+  const info = token === undefined ? await getPublicRepoInfo(ref) : await getAppRepoInfo(ref, token);
+  const sha: string = await getCommitSha(ref, info.defaultBranch, token);
   await hooks.onCommit?.(sha);
 
-  const dir: string = await downloadRepo({ ...ref, sha });
+  const dir: string = await downloadRepo({ ...ref, sha, ...(token !== undefined && { token }) });
   try {
     console.info(`[code-scan] downloaded ${ref.owner}/${ref.repo}@${sha.slice(0, 7)} in ${Date.now() - startedAt} ms`);
     const results = await runSemgrep(dir);

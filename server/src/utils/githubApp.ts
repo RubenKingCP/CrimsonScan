@@ -344,8 +344,12 @@ export async function fetchFileAtCommit(
             "X-GitHub-Api-Version": API_VERSION,
         },
         redirect: "error",
+        signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) throw new GithubApiError(res.status, `GitHub file read HTTP ${res.status}`);
+    if (Number(res.headers.get("content-length") ?? "0") > 1_000_000) {
+        throw new GithubApiError(413, "GitHub file is over 1 MB");
+    }
     return res.text();
 }
 
