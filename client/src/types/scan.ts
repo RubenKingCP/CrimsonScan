@@ -49,6 +49,8 @@ export type Scan = {
   readonly counts: SeverityCounts;
   /** Code scans only. `sha` = the commit that was scanned, once the scan started. */
   readonly repo?: { readonly owner: string; readonly name: string; readonly sha?: string };
+  /** Website scans only: the code scan its findings were last linked to. */
+  readonly linkedCodeScanId?: string;
 };
 
 /** One row of the scans list (dashboard + scans table). Matches the server's .select(). */
@@ -65,6 +67,12 @@ export type ScanPage = {
 export type ScanDetails = {
   readonly scan: Scan;
   readonly findings: readonly Finding[];
+};
+
+/** POST /scans/:id/code-link 200 response. */
+export type CodeLinkResponse = {
+  readonly linkedFindings: number;
+  readonly totalFindings: number;
 };
 
 /** POST /scans 201 response. */

@@ -6,13 +6,14 @@
 //    re-runs THIS function on the server and streams the new HTML. No client state.
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getScan } from "@/api/server/scans";
+import { getScan, listCodeScans } from "@/api/server/scans";
 import { formatDate } from "@/lib/format";
 import StatusBadge from "@/components/scans/StatusBadge";
 import FindingList from "@/components/scans/FindingList";
 import ScanPoller from "@/components/scans/ScanPoller";
 import DeleteScanButton from "@/components/scans/DeleteScanButton";
-import type { ScanDetails, ScanStatus } from "@/types/scan";
+import LinkCodeForm from "@/components/scans/LinkCodeForm";
+import type { ScanDetails, ScanListRow, ScanStatus } from "@/types/scan";
 import type { SeverityCounts } from "@/types/stats";
 import styles from "./page.module.css";
 import { SCAN_TYPE_LABELS } from "@/types/scan";
@@ -39,6 +40,10 @@ export default async function ScanDetailPage({ params }: ScanDetailPageProps): P
   const total: number = findings.length;
   const closed: number = findings.filter((f) => f.status === "closed").length;
   const solvedPct: number = total > 0 ? Math.round((closed / total) * 100) : 0;
+
+  // Finished website scans with findings can be linked to a code scan of the site's repo.
+  const canLink: boolean = scan.type !== "code" && scan.status === "completed" && total > 0;
+  const codeScans: readonly ScanListRow[] = canLink ? await listCodeScans() : [];
 
   return (
     <div className={styles.page}>
@@ -123,6 +128,8 @@ export default async function ScanDetailPage({ params }: ScanDetailPageProps): P
           </div>
         </div>
       </div>
+
+      {canLink && <LinkCodeForm scanId={scan._id} codeScans={codeScans} linkedCodeScanId={scan.linkedCodeScanId} />}
 
       {total > 0 ? (
         <FindingList scanId={scan._id} findings={findings} />

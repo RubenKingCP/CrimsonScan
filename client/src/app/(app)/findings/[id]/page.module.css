@@ -112,3 +112,22 @@
 .ext:hover {
   text-decoration: underline;
 }
+
+.links {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 16px;
+}
+
+.linkItem {
+  padding-top: 12px;
+  border-top: 1px solid var(--line, #e6dfe1);
+}
+
+.linkHead {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: var(--ink, #1e1a1c);
+}
