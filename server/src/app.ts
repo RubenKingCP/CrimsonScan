@@ -20,6 +20,7 @@ import authRouter from "./routes/auth/index.js";
 import scansRouter from "./routes/scans.js";
 import findingsRouter from "./routes/findings.js";
 import statsRouter from "./routes/stats.js";
+import adminRouter from "./routes/admin.js";
 import passwordRouter from "./routes/auth/password.js";
 
 // Express definition
@@ -71,6 +72,9 @@ app.use("/findings", findingsRouter);
 
 // Stast router
 app.use("/stats", statsRouter);
+
+// Admin router (allowlist management)
+app.use("/admin", adminRouter);
 
 // Password router
 app.use("/auth", passwordRouter);

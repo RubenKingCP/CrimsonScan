@@ -168,7 +168,7 @@ RESEND_API_KEY=<resend-api-key>
 MAIL_FROM=no-reply@resend.rubenking.me     # (verify exact format, e.g. "CrimsonScan <...>")
 
 # --- scanning ---
-SCAN_ALLOWLIST=demo.owasp-juice.shop,ginandjuice.shop   # bare hostnames, comma-separated, NO https:// or paths (verify separator)
+SCAN_ALLOWLIST=demo.owasp-juice.shop,ginandjuice.shop   # optional, always allowed; bare hostnames, comma-separated, NO https:// or paths
 ```
 
 Set **inside `docker-compose.yml`** (they override `env_file`, do not put them in `server/.env` for Docker):
@@ -286,14 +286,14 @@ Common problems:
 | `api.rubenking.me` returns Cloudflare 502/1033 | `cloudflared` not running, or api unhealthy (`docker compose ps`) |
 | Login works but you are logged out immediately | cookie not `Secure`/wrong domain: check `NODE_ENV=production`, `COOKIE_DOMAIN`, `trust proxy` |
 | CORS error in the browser | `CLIENT_URL` has a trailing slash or wrong scheme |
-| Scan rejected "target not allowed" | hostname not in `SCAN_ALLOWLIST` (bare hostname, no `https://`) |
+| Scan rejected "not on the allowlist" (403) | hostname neither in `SCAN_ALLOWLIST` nor added by an admin (`POST /admin/allowlist`). To make yourself admin, in Atlas/mongosh: `db.users.updateOne({email:"you@example.com"},{$set:{role:"admin"}})` |
 | Headless crawl crashes / hangs | `shm_size`, `pids_limit`, or memory; set `KATANA_HEADLESS=false` as a quick switch-off |
 
 ---
 
 ## 8. Security notes for the operator
 
-- Scans leave from the **home IP**. Keep `SCAN_ALLOWLIST` tight until domain ownership verification exists.
+- Scans leave from the **home IP**. Keep the allowlist (`SCAN_ALLOWLIST` + admin-added hosts) tight, and give the `admin` role only to yourself.
 - The SSRF guard must block private ranges, including `100.64.0.0/10` (Tailscale) and Docker networks, because the scanner sits next to other home services.
 - Never commit `.env`, `server/.env`, the tunnel token or the deploy key.
 - SSH to the server only over Tailscale; nothing is port-forwarded on the router.

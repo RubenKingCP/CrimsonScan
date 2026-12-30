@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { logout } from "@/api/auth";
 import { initials } from "@/lib/format";
 import styles from "./ProfileMenu.module.css";
-import { User } from "@/types/user";
+import { isAdmin } from "@/types/user";
+import type { User } from "@/types/user";
 
 
 type ProfileMenuProps = { readonly user: User };
@@ -80,6 +81,12 @@ export default function ProfileMenu({ user }: ProfileMenuProps) {
           <Link href="/profile" className={styles.item} role="menuitem">
             My profile
           </Link>
+          {/* Display only: the /admin page and the API check the role again */}
+          {isAdmin(user) && (
+            <Link href="/admin" className={styles.item} role="menuitem">
+              Scan allowlist
+            </Link>
+          )}
           <div className={styles.divider} />
           <button
             type="button"

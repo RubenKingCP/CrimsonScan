@@ -63,7 +63,8 @@ export default function NewScanForm(): React.JSX.Element {
       router.push(`/scans/${scanId}`);
     } catch (err: unknown) {
       // err is `unknown`: narrow it before reading .message.
-      // ApiError covers 400 (bad URL / SSRF block) and 409 (a scan is already running).
+      // ApiError covers 400 (bad URL / SSRF block), 403 (host not on the allowlist:
+      // the server's text already tells the user to ask the admin) and 409 (a scan is already running).
       setError(err instanceof ApiError ? err.message : GENERIC_ERROR);
       setLoading(false); // only on failure, so the user can try again
     }
