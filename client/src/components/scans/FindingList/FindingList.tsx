@@ -11,7 +11,7 @@ import styles from "./FindingList.module.css";
  * Finding objects (they have these fields and more), and the component
  * documents exactly what it depends on.
  */
-type FindingRow = Pick<Finding, "_id" | "title" | "severity" | "status" | "url">;
+type FindingRow = Pick<Finding, "_id" | "title" | "severity" | "status" | "url" | "filePath" | "lineNumber">;
 
 type FindingListProps = {
   readonly scanId: string;
@@ -23,6 +23,12 @@ const STATUS_LABEL: Readonly<Record<FindingStatus, string>> = {
   closed: "Solved",
   ignored: "Ignored",
 };
+
+/** Website findings show the URL, code findings "file:line" (the full permalink is too long for a table). */
+function whereText(f: FindingRow): string {
+  if (f.filePath === undefined) return f.url;
+  return f.lineNumber !== undefined ? `${f.filePath}:${f.lineNumber}` : f.filePath;
+}
 
 /** Table of a scan's findings, most severe first; each row opens the finding. */
 export default function FindingList({ scanId, findings }: FindingListProps): React.JSX.Element {
@@ -58,7 +64,7 @@ export default function FindingList({ scanId, findings }: FindingListProps): Rea
                 </Link>
               </td>
               <td>
-                <code className={styles.where}>{f.url}</code>
+                <code className={styles.where}>{whereText(f)}</code>
               </td>
               <td>
                 <span className={`${styles.status} ${styles[f.status] ?? ""}`}>{STATUS_LABEL[f.status]}</span>

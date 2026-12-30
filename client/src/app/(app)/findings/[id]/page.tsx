@@ -6,7 +6,8 @@ import { notFound } from "next/navigation";
 import { getFinding } from "@/api/server/findings";
 import { formatDate } from "@/lib/format";
 import FindingStatusControl from "@/components/findings/FindingStatusControl";
-import type { Finding } from "@/types/findings";
+import CodeSnippet from "@/components/findings/CodeSnippet";
+import type { Finding, ScannerType } from "@/types/findings";
 import styles from "./page.module.css";
 
 type FindingPageProps = {
@@ -16,6 +17,19 @@ type FindingPageProps = {
 /** "CWE-79" or "79" -> "79" (the number cwe.mitre.org expects). */
 function cweNumber(cweId: string): string {
   return cweId.replace(/^CWE-/i, "");
+}
+
+/** Display name per tool. `satisfies` fails the build if a scanner is added without a name. */
+const SCANNER_LABEL = {
+  nuclei: "Nuclei",
+  zap: "OWASP ZAP",
+  semgrep: "Semgrep",
+} as const satisfies Record<ScannerType, string>;
+
+/** "app/x.js:32" or "app/x.js:32-34". */
+function fileLocation(filePath: string, start: number | undefined, end: number | undefined): string {
+  if (start === undefined) return filePath;
+  return end !== undefined && end > start ? `${filePath}:${start}-${end}` : `${filePath}:${start}`;
 }
 
 /** One finding: what's wrong, how to fix it, where, and its status buttons. */
@@ -41,7 +55,7 @@ export default async function FindingPage({ params }: FindingPageProps) {
           <p className={styles.meta}>
             Found <time dateTime={finding.createdAt}>{formatDate(finding.createdAt)}</time>
             {" · "}
-            {finding.scanner === "zap" ? "OWASP ZAP" : "Nuclei"}
+            {SCANNER_LABEL[finding.scanner]}
             {" · "}
             <code className={styles.rule}>{finding.ruleId}</code>
           </p>
@@ -63,14 +77,22 @@ export default async function FindingPage({ params }: FindingPageProps) {
 
       <section className={styles.card}>
         <h2 className={styles.h2}>Where</h2>
-        <code className={styles.url}>{finding.url}</code>
-        {finding.filePath !== undefined && (
-          <p className={styles.file}>
-            <code>
-              {finding.filePath}
-              {finding.lineNumber !== undefined ? `:${finding.lineNumber}` : ""}
-            </code>
-          </p>
+        {finding.filePath !== undefined ? (
+          <>
+            {/* Code finding: file + lines, a link to the exact commit on GitHub, and the lines themselves. */}
+            <a className={styles.ext} href={finding.url} target="_blank" rel="noopener noreferrer">
+              <code>{fileLocation(finding.filePath, finding.lineNumber, finding.endLineNumber)}</code> on GitHub ↗
+            </a>
+            {finding.lineNumber !== undefined && (
+              <CodeSnippet
+                url={finding.url}
+                startLine={finding.lineNumber}
+                endLine={finding.endLineNumber ?? finding.lineNumber}
+              />
+            )}
+          </>
+        ) : (
+          <code className={styles.url}>{finding.url}</code>
         )}
       </section>
 
