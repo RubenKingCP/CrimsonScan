@@ -6,7 +6,7 @@ import type { UserDoc } from "../model/User.js";
 
 
 // Small helper type so it knows what types of oauth we expecting
-export type OAuthProvider = 'google' | 'github';
+export type OAuthProvider = 'google' | 'github' | 'githubApp';
 
 // Small helper so every failure looks the same to the user
 export function oauthFail(res: ExpressResponse, reason: "oauth_failed" | "oauth_cancelled" | "oauth_rate_limited") {

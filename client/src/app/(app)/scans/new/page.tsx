@@ -10,7 +10,7 @@ export default function NewScanPage(): React.JSX.Element {
   return (
     <div className={styles.page}>
       <h1 className={styles.title}>New scan</h1>
-      <p className={styles.sub}>Enter your site and choose how deep we should look.</p>
+      <p className={styles.sub}>Enter your site or a public GitHub repo, and choose how deep we should look.</p>
       <NewScanForm />
     </div>
   );

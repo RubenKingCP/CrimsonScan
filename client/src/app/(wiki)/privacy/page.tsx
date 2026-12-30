@@ -10,7 +10,7 @@ import { CONTACT_EMAIL } from "@/lib/contact";
 import styles from "./page.module.css";
 
 /** Date shown under the title. Update it when the policy changes. */
-const LAST_UPDATED = "22 December 2026" as const;
+const LAST_UPDATED = "30 December 2026" as const;
 
 /** One section of the policy: a heading and one or more short paragraphs or bullet points. */
 interface PolicySection {
@@ -28,6 +28,8 @@ const SECTIONS = [
       "Account: your name, email address and a hashed password (we never store the plain password).",
       "Social login: if you sign in with Google or GitHub, we store the account id, name and email they give us, and from GitHub also the link to your profile picture. We do not get your password there.",
       "Scans: the URLs you scan, when you scanned them, and the findings.",
+      "Code scans: the repository name, the commit that was scanned, and for each finding the file path and line numbers. We do not keep your code: it is downloaded for the scan and deleted right after.",
+      "Private repositories: if you install the CrimsonScan GitHub App, we store only the installation id and the GitHub account name it belongs to. The app can only read code, only in the repositories you pick. Its access tokens last one hour and are never saved. When you open a finding, our server reads just those lines from GitHub again and does not cache them. You can disconnect on your profile page and remove the app on GitHub at any time.",
       "Logs: technical details and errors in server logs, used for security and debugging. We also use your IP address for a short time to limit repeated requests, such as login attempts.",
     ],
   },
@@ -45,7 +47,7 @@ const SECTIONS = [
       "MongoDB Atlas: stores accounts and scan results.",
       "Resend: sends verification and password-reset emails.",
       "Cloudflare: protects and routes traffic to our API.",
-      "Google and GitHub: only if you choose to log in with them.",
+      "Google and GitHub: only if you choose to log in with them, or to connect the CrimsonScan GitHub App for private repositories.",
     ],
   },
   {

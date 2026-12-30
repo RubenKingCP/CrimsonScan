@@ -5,6 +5,11 @@ import { createScanSchema, listScansQuerySchema } from "../schemas/scan.js";
 import { env } from "../config/env.js";
 import { isHostAllowed } from "../utils/allowlist.js";
 import { isSafeUrl } from "../utils/ssrf.js";
+import { parseGithubRepo, toRepoUrl } from "../utils/githubRepo.js";
+import { getAppRepoInfo, getPublicRepoInfo, RepoError } from "../scanner/github/repoApi.js";
+import { findInstallationForOwner, getRepoToken, type RepoAccessError } from "../utils/githubApp.js";
+import { loadInstallations, REPO_ACCESS_MESSAGES } from "../utils/userRepoAccess.js";
+import type { RepoSource } from "../types/scan.js";
 import { Scan, type ScanListRow } from "../model/Scan.js";
 import mongoose from "mongoose";
 import { Finding } from "../model/Finding.js";
@@ -18,7 +23,9 @@ const scansRouter = Router();
  * POST /scans
  * Creates a new scan for the logged-in user.
  * Validates the request body and checks for an existing active scan.
- * Only hosts on SCAN_ALLOWLIST may be scanned (403 otherwise).
+ * Website scans: only hosts on SCAN_ALLOWLIST may be scanned (403 otherwise).
+ * Code scans ("code"): a PUBLIC GitHub repo, or a private one the user shared through
+ * the GitHub App (source "app"). Anything else: 400.
  * Limited to 4 created scans per 10 minutes per user (429 after that).
  * Returns the ID of the newly created scan.
  */
@@ -36,18 +43,69 @@ scansRouter.post("/", requireVerified, scanLimiter, async (req, res) => {
         return res.status(400).json({ error: result.error.issues[0]?.message });
     }
 
-       // Deconstruct the validated data
+    // Deconstruct the validated data
     const { target, type } = result.data;
 
-    // Scans leave from the home IP, so only allowlisted hosts may be scanned
-    if (!isHostAllowed(target, env.scanAllowlist)) {
-        return res.status(403).json({ error: "This site is not on the allowlist." });
-    }
+    // Code scans: the target is a GitHub repo, and we only ever talk to github.com.
+    // Website scans: the target gets attacked, so the allowlist + SSRF checks apply.
+    let scanTarget: string;
+    let repoFields: { readonly owner: string; readonly name: string; readonly source: RepoSource } | undefined;
+    let source: RepoSource = "public";
+    let appError: RepoAccessError | undefined; // why the App could not read it (shown if it isn't public either)
+    if (type === "code") {
+        const repo = parseGithubRepo(target);
+        if (repo === null) {
+            return res.status(400).json({ error: "Enter a GitHub repository URL like https://github.com/owner/repo." });
+        }
+        // Private repo of a connected GitHub account? Then read it through the GitHub App.
+        // The token here only proves access and is thrown away; the runner gets a fresh one.
+        const installations = await loadInstallations(userId);
+        if (findInstallationForOwner(installations, repo.owner) !== undefined) {
+            const access = await getRepoToken(installations, repo.owner, repo.repo);
+            if (access.ok) {
+                try {
+                    await getAppRepoInfo(repo, access.token);
+                    source = "app";
+                } catch (err: unknown) {
+                    if (err instanceof RepoError) return res.status(400).json({ error: err.message });
+                    console.error("[scans] GitHub lookup failed:", err);
+                    return res.status(502).json({ error: REPO_ACCESS_MESSAGES.github_down });
+                }
+            } else if (access.error === "github_down") {
+                return res.status(502).json({ error: REPO_ACCESS_MESSAGES.github_down });
+            } else {
+                appError = access.error;
+            }
+            // not_shared / uninstalled: maybe it is a public repo, try that below
+        }
 
-    // Check if the URL is safe (DNS lookup, can be slow)
-    const safe = await isSafeUrl(target);
-    if (!safe) {
-        return res.status(400).json({ error: "Unsafe URL provided." });
+        // Public repo: fail fast with a clear message (private, missing, too big) instead of a failed scan later.
+        if (source === "public") {
+            try {
+                await getPublicRepoInfo(repo);
+            } catch (err: unknown) {
+                if (err instanceof RepoError) {
+                    const message: string = appError !== undefined ? REPO_ACCESS_MESSAGES[appError] : err.message;
+                    return res.status(400).json({ error: message });
+                }
+                console.error("[scans] GitHub lookup failed:", err);
+                return res.status(502).json({ error: "Could not reach GitHub. Try again in a minute." });
+            }
+        }
+        scanTarget = toRepoUrl(repo); // one spelling per repo (no ".git", no trailing "/")
+        repoFields = { owner: repo.owner, name: repo.repo, source };
+    } else {
+        // Scans leave from the home IP, so only allowlisted hosts may be scanned
+        if (!isHostAllowed(target, env.scanAllowlist)) {
+            return res.status(403).json({ error: "This site is not on the allowlist." });
+        }
+
+        // Check if the URL is safe (DNS lookup, can be slow)
+        const safe = await isSafeUrl(target);
+        if (!safe) {
+            return res.status(400).json({ error: "Unsafe URL provided." });
+        }
+        scanTarget = target;
     }
 
     // One active scan per user. Checked as late as possible, right before the create,
@@ -58,7 +116,12 @@ scansRouter.post("/", requireVerified, scanLimiter, async (req, res) => {
         return res.status(409).json({ error: "You already have a scan running. Wait for it to finish." });
     }
 
-    const scan = await Scan.create({ userId, target, type });
+    const scan = await Scan.create({
+        userId,
+        target: scanTarget,
+        type,
+        ...(repoFields !== undefined && { repo: repoFields }),
+    });
 
     return res.status(201).json({ message: "Scan created successfully", scanId: scan._id });
 })

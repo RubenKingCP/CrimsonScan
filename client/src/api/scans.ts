@@ -40,10 +40,12 @@ export function getScan(scanId: string): Promise<ScanDetails> {
 
 /**
  * Starts a new scan for the logged-in user.
- * @param target - Public http(s) URL to scan.
- * @param type - "light" (Nuclei) or "heavy" (ZAP).
+ * @param target - Public http(s) URL to scan, or for "code" a public GitHub repo URL.
+ * @param type - "light", "standard" or "code".
  * @returns The new scan's id (open it with {@link getScan}).
  * @throws {ApiError} 400 if the URL is invalid or blocked, 409 if a scan is already running.
+ * @example
+ * const { scanId } = await createScan("https://github.com/OWASP/NodeGoat", "code");
  */
 export function createScan(target: string, type: ScanType): Promise<CreateScanResponse> {
     return apiFetchRequired<CreateScanResponse>("/scans", {

@@ -1,5 +1,5 @@
 import mongoose, { type HydratedDocument, type InferSchemaType, type Types } from "mongoose";
-import { SCAN_STATUSES, SCAN_TYPES } from "../types/scan.js";
+import { REPO_SOURCES, SCAN_STATUSES, SCAN_TYPES } from "../types/scan.js";
 
 const scanSchema = new mongoose.Schema(
   {
@@ -11,6 +11,22 @@ const scanSchema = new mongoose.Schema(
     // Same readonly list as Zod + client. Passing the `as const` tuple directly
     // (not an inline array) lets InferSchemaType give "light" | "standard" instead of string.
     type: { type: String, enum: SCAN_TYPES, default: "light", required: true },
+    // Code scans only: the repo as separate fields (set by POST /scans), and the
+    // exact commit that was scanned (set by the runner once GitHub answers).
+    // `_id: false`: a sub-object, not a sub-document with its own id.
+    repo: {
+      type: new mongoose.Schema(
+        {
+          owner: { type: String, required: true },
+          name: { type: String, required: true },
+          sha: { type: String },
+          // "app" = private repo read through the user's GitHub App installation
+          source: { type: String, enum: REPO_SOURCES, default: "public", required: true },
+        },
+        { _id: false },
+      ),
+      required: false,
+    },
 
     // Job state
     status: {
