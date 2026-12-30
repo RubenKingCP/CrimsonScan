@@ -54,6 +54,7 @@ jobs:
           cache-dependency-path: client/package-lock.json
       - run: npm ci
       - run: npm run lint --if-present
+      - run: npm test
       - name: Build (placeholder env values, no secrets)
         env:
           NEXT_PUBLIC_API_URL: https://api.rubenking.me
