@@ -1,6 +1,7 @@
 import { env } from "../config/env.js";
 import { User } from "../model/User.js";
 import { takeOverUnverifiedAccount } from "./oauth.js";
+import { githubTokenResponseSchema } from "../schemas/oauth.js";
 
 // Only the fields we actually use from GitHub's /user response
 export type GithubUser = {
@@ -16,9 +17,46 @@ const API_HEADERS = (token: string) => ({
   Accept: "application/vnd.github+json",
 });
 
-// Exchange the code we got from GitHub for an access token
-export async function exchangeCodeForToken(code: string): Promise<string> {
-  // Get the access token from GitHub 
+/**
+ * Builds the GitHub authorization URL that the browser is redirected to.
+ *
+ * Sends the `state` (CSRF protection) and the PKCE `code_challenge` (S256).
+ * The matching code verifier stays in the server session.
+ *
+ * @param state - The random state from `beginOAuth`.
+ * @param codeChallenge - The S256 challenge from `beginOAuth`.
+ * @returns The full authorization URL.
+ * @example
+ * const flow = await beginOAuth(req, "github");
+ * res.redirect(buildGithubAuthorizeUrl(flow.state, flow.codeChallenge));
+ */
+export function buildGithubAuthorizeUrl(state: string, codeChallenge: string): string {
+  const url = new URL("https://github.com/login/oauth/authorize");
+  url.search = new URLSearchParams({
+    client_id: env.GITHUB_CLIENT_ID,
+    redirect_uri: env.GITHUB_REDIRECT_URI,
+    scope: "user:email",
+    state,
+    code_challenge: codeChallenge,
+    code_challenge_method: "S256",
+  }).toString();
+  return url.toString();
+}
+
+/**
+ * Exchanges the authorization code from the callback for a GitHub access token.
+ *
+ * Sends the PKCE `code_verifier`, so GitHub only accepts the code from the
+ * server that started this login flow.
+ *
+ * @param code - The `code` query parameter of the callback.
+ * @param codeVerifier - The PKCE verifier returned by `consumeOAuth`.
+ * @returns The access token.
+ * @throws If the request fails, times out or GitHub returns no token.
+ * @example
+ * const token = await exchangeCodeForToken(code, flow.codeVerifier);
+ */
+export async function exchangeCodeForToken(code: string, codeVerifier: string): Promise<string> {
   const res = await fetch("https://github.com/login/oauth/access_token", {
     method: "POST",
     headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -26,23 +64,25 @@ export async function exchangeCodeForToken(code: string): Promise<string> {
       client_id: env.GITHUB_CLIENT_ID,
       client_secret: env.GITHUB_CLIENT_SECRET,
       code,
+      code_verifier: codeVerifier,
       redirect_uri: env.GITHUB_REDIRECT_URI,
     }),
+    signal: AbortSignal.timeout(10_000),
   });
 
-  // Test if the HTTP request itself failed (e.g. 500, 404, etc.)
+  // The HTTP request itself failed (e.g. 500)
   if (!res.ok) {
-    throw new Error(`Token exchange HTTP ${res.status}: ${await res.text()}`);
+    throw new Error(`Token exchange HTTP ${res.status}`);
   }
 
-  // GitHub answers 200 even on failure → check the token itself
-  const data = await res.json();
-  if (!data.access_token) {
-    throw new Error(`Token exchange failed: ${data.error} - ${data.error_description}`);
+  // GitHub answers 200 even on failure (e.g. wrong verifier), so check the body
+  const data: unknown = await res.json();
+  const parsed = githubTokenResponseSchema.safeParse(data);
+  if (!parsed.success) {
+    throw new Error("Token exchange returned no access token");
   }
 
-  
-  return data.access_token;
+  return parsed.data.access_token;
 }
 
 // Get the GitHub user info for the given access token
