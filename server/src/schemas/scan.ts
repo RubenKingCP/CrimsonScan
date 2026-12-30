@@ -32,4 +32,11 @@ export const updateFindingSchema = z.object({
 export const listScansQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(50).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(10),
+  // Optional filter, e.g. ?type=code for the "link to code" picker.
+  type: z.enum(SCAN_TYPES).optional(),
 });
+
+/** Body of POST /scans/:scanId/code-link: which code scan to link the website findings to. */
+export const codeLinkSchema = z.object({
+  codeScanId: z.string().regex(/^[a-f0-9]{24}$/i, "Pick a code scan."),
+}).strict();

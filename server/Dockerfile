@@ -66,7 +66,9 @@ ENV NUCLEI_PATH=/usr/local/bin/nuclei
 ENV KATANA_PATH=/usr/local/bin/katana
 ENV CHROMIUM_PATH=/usr/bin/chromium
 ENV SEMGREP_PATH=/opt/semgrep/bin/semgrep
-ENV SEMGREP_RULES=/opt/rules/javascript,/opt/rules/typescript
+# Our own rules (route map for linking website findings to code + the $where rule), from the repo.
+COPY rules/crimsonscan-code-map.yaml /opt/crimsonscan-rules/crimsonscan-code-map.yaml
+ENV SEMGREP_RULES=/opt/rules/javascript,/opt/rules/typescript,/opt/crimsonscan-rules/crimsonscan-code-map.yaml
 
 # production deps only (no typescript, no tsx, no @types)
 COPY package.json package-lock.json ./

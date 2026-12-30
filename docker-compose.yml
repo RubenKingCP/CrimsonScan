@@ -17,7 +17,7 @@ services:
       KATANA_HEADLESS: "true"
       # Code scans (Semgrep), installed by the Dockerfile.
       SEMGREP_PATH: /opt/semgrep/bin/semgrep
-      SEMGREP_RULES: /opt/rules/javascript,/opt/rules/typescript
+      SEMGREP_RULES: /opt/rules/javascript,/opt/rules/typescript,/opt/crimsonscan-rules/crimsonscan-code-map.yaml
     # Localhost only, for debugging (curl http://127.0.0.1:4000/health).
     # Public traffic never uses this port: it arrives through cloudflared.
     ports:

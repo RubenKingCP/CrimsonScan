@@ -1,7 +1,9 @@
 import { Router } from "express";
 import { requireVerified } from "../middleware/requireVerified.js";
 import { scanLimiter } from "../middleware/rateLimit.js";
-import { createScanSchema, listScansQuerySchema } from "../schemas/scan.js";
+import { codeLinkSchema, createScanSchema, listScansQuerySchema } from "../schemas/scan.js";
+import { linkScanToCode } from "../scanner/linkScan.js";
+import type { CodeRoute } from "../types/codeMap.js";
 import { env } from "../config/env.js";
 import { isHostAllowed } from "../utils/allowlist.js";
 import { isSafeUrl } from "../utils/ssrf.js";
@@ -122,7 +124,8 @@ scansRouter.get("/", requireVerified, async (req, res) => {
     const page = result.data.page;
 
     // Fetch the scans for the user, sorted by creation date, with pagination
-    const scansInPage: ScanListRow[] = await Scan.find({ userId })
+    const filter = result.data.type === undefined ? { userId } : { userId, type: result.data.type };
+    const scansInPage: ScanListRow[] = await Scan.find(filter)
         .sort({ createdAt: -1 })
         .skip((page - 1) * rowsPerPage)
         .limit(rowsPerPage + 1)  // Fetch one extra to check if there's a next page
@@ -161,7 +164,8 @@ scansRouter.get("/:scanId", requireVerified, async (req, res) => {
   }
 
   // Filtering by userId too prevents IDOR: you can't read another user's scan.
-  const scan = await Scan.findOne({ _id: scanId, userId });
+  // codeRoutes is the code scan's route map: big and only needed for linking.
+  const scan = await Scan.findOne({ _id: scanId, userId }).select("-codeRoutes");
   if (!scan) {
     return res.status(404).json({ error: "Scan not found." });
   }
@@ -183,6 +187,72 @@ scansRouter.get("/:scanId", requireVerified, async (req, res) => {
   // No check for this since empty arrays are valid
 
   return res.status(200).json({ scan, findings });
+});
+
+/**
+ * POST /scans/:scanId/code-link  body { codeScanId }
+ * Links the findings of a completed website scan to a completed code scan of the
+ * same user: each finding gets `codeLinks` ("possible cause in code").
+ * Both scans must belong to the user (404 otherwise, like GET).
+ * Linking again replaces the old links.
+ */
+scansRouter.post("/:scanId/code-link", requireVerified, async (req, res) => {
+  const userId = req.session.userId;
+  if (!userId) {
+    return res.status(401).json({ error: "Login first!" });
+  }
+
+  const { scanId } = req.params;
+  if (!scanId || !mongoose.isValidObjectId(scanId)) {
+    return res.status(404).json({ error: "Scan not found." });
+  }
+
+  const body = codeLinkSchema.safeParse(req.body);
+  if (!body.success) {
+    return res.status(400).json({ error: body.error.issues[0]?.message });
+  }
+
+  // userId in BOTH queries: you can't link to (or read the routes of) someone else's scan.
+  const websiteScan = await Scan.findOne({ _id: scanId, userId }, { type: 1, status: 1 }).lean();
+  if (!websiteScan) {
+    return res.status(404).json({ error: "Scan not found." });
+  }
+  if (websiteScan.type === "code") {
+    return res.status(400).json({ error: "Pick a website scan to link, not a code scan." });
+  }
+  if (websiteScan.status !== "completed") {
+    return res.status(409).json({ error: "Wait for the scan to finish first." });
+  }
+
+  const codeScan = await Scan.findOne(
+    { _id: body.data.codeScanId, userId, type: "code" },
+    { status: 1, repo: 1, codeRoutes: 1 },
+  ).lean();
+  if (!codeScan) {
+    return res.status(404).json({ error: "Code scan not found." });
+  }
+  const sha: string | null | undefined = codeScan.repo?.sha;
+  if (codeScan.status !== "completed" || codeScan.repo == null || sha == null) {
+    return res.status(409).json({ error: "That code scan has not finished." });
+  }
+
+  const result = await linkScanToCode(websiteScan._id, {
+    _id: codeScan._id,
+    repo: { owner: codeScan.repo.owner, name: codeScan.repo.name, sha },
+    // Copy field by field: the stored array is typed as Mongoose subdocuments.
+    codeRoutes: (codeScan.codeRoutes ?? []).map((r): CodeRoute => ({
+      method: r.method,
+      pattern: r.pattern,
+      file: r.file,
+      line: r.line,
+      handlerFile: r.handlerFile,
+      handlerLine: r.handlerLine,
+      files: r.files ?? [],
+    })),
+  });
+  await Scan.updateOne({ _id: websiteScan._id }, { $set: { linkedCodeScanId: codeScan._id } });
+
+  return res.status(200).json(result);
 });
 
 /**

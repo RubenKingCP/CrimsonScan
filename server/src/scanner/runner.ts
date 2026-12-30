@@ -1,6 +1,7 @@
 import { Scan, type ScanDocument } from "../model/Scan.js";
 import { Finding } from "../model/Finding.js";
 import { runScanPipeline } from "./pipeline.js";
+import type { CodeRoute } from "../types/codeMap.js";
 
 
 
@@ -84,6 +85,10 @@ export async function processScan(scan: ScanDocument): Promise<void> {
       // Code scans: keep the scanned commit on the scan, also when it finds nothing.
       onCommit: async (sha: string): Promise<void> => {
         await Scan.updateOne({ _id: scan._id }, { $set: { "repo.sha": sha } });
+      },
+      // Code scans: the route map, so website findings can be linked to this code later.
+      onRoutes: async (routes: readonly CodeRoute[]): Promise<void> => {
+        await Scan.updateOne({ _id: scan._id }, { $set: { codeRoutes: routes } });
       },
     });
 

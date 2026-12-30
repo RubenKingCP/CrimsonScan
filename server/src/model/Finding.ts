@@ -1,6 +1,24 @@
 import mongoose from "mongoose";
 import { findingStatusSchema } from "../schemas/scan.js";
 import { SCANNERS } from "../types/findings.js";
+import { CODE_LINK_KINDS, ROUTE_METHODS } from "../types/codeMap.js";
+
+/** One "possible cause in code" (see CodeLink). Where it is, never the code itself. */
+const codeLinkSchema = new mongoose.Schema(
+  {
+    kind: { type: String, enum: CODE_LINK_KINDS, required: true },
+    method: { type: String, enum: ROUTE_METHODS, required: true },
+    routePattern: { type: String, required: true },
+    filePath: { type: String, required: true },
+    lineNumber: { type: Number, required: true },
+    endLineNumber: { type: Number, required: true },
+    url: { type: String, required: true },
+    codeFindingId: { type: mongoose.Schema.Types.ObjectId, ref: "Finding" },
+    ruleId: { type: String },
+    title: { type: String },
+  },
+  { _id: false },
+);
 
 const findingSchema = new mongoose.Schema(
   {
@@ -24,6 +42,8 @@ const findingSchema = new mongoose.Schema(
     filePath: { type: String },
     lineNumber: { type: Number },
     endLineNumber: { type: Number },
+    // Website findings: possible causes in a linked code scan (empty until linked).
+    codeLinks: { type: [codeLinkSchema], default: undefined },
 
     // Your app's state
     status: { type: String, enum: findingStatusSchema.options, default: "open", required: true },

@@ -1,5 +1,20 @@
 import mongoose, { type HydratedDocument, type InferSchemaType, type Types } from "mongoose";
 import { SCAN_STATUSES, SCAN_TYPES } from "../types/scan.js";
+import { ROUTE_METHODS } from "../types/codeMap.js";
+
+/** One route of a scanned repo (see CodeRoute). Paths and lines only, never code. */
+const codeRouteSchema = new mongoose.Schema(
+  {
+    method: { type: String, enum: ROUTE_METHODS, required: true },
+    pattern: { type: String, required: true },
+    file: { type: String, required: true },
+    line: { type: Number, required: true },
+    handlerFile: { type: String, required: true },
+    handlerLine: { type: Number, required: true },
+    files: { type: [String], default: undefined },
+  },
+  { _id: false },
+);
 
 const scanSchema = new mongoose.Schema(
   {
@@ -25,6 +40,13 @@ const scanSchema = new mongoose.Schema(
       ),
       required: false,
     },
+
+    // Code scans only: the repo's route map, for linking website findings to code.
+    // Large, so GET /scans/:id leaves it out (.select("-codeRoutes")).
+    codeRoutes: { type: [codeRouteSchema], default: undefined },
+
+    // Website scans only: the code scan its findings were last linked to (POST /scans/:id/code-link).
+    linkedCodeScanId: { type: mongoose.Schema.Types.ObjectId, ref: "Scan" },
 
     // Job state
     status: {
