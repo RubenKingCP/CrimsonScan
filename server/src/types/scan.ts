@@ -19,6 +19,22 @@ export const SCAN_TYPES = ["light", "standard"] as const;
 /** "light" | "standard" (derived from SCAN_TYPES, never written twice) */
 export type ScanType = (typeof SCAN_TYPES)[number];
 
+/**
+ * Steps a scan goes through, in order. Stored on the scan as `phase`
+ * so the UI can show a progress bar while it runs.
+ * - queued: waiting for the runner
+ * - quick:  curated nuclei checks on the base URL (every scan type)
+ * - crawl:  katana crawl (standard only)
+ * - dast:   nuclei -dast on the crawled URLs (standard only)
+ * - saving: findings are being written to the database
+ * - done:   finished (completed or failed)
+ * A failed scan keeps the phase it failed in, so the UI can say where it stopped.
+ */
+export const SCAN_PHASES = ["queued", "quick", "crawl", "dast", "saving", "done"] as const;
+
+/** "queued" | "quick" | "crawl" | "dast" | "saving" | "done" */
+export type ScanPhase = (typeof SCAN_PHASES)[number];
+
 /** Findings per severity for one scan. */
 export type SeverityCounts = {
   readonly critical: number;
@@ -34,6 +50,8 @@ export type Scan = {
   readonly target: string;
   readonly type: ScanType;
   readonly status: ScanStatus;
+  /** Missing on scans created before phases existed. */
+  readonly phase?: ScanPhase;
   readonly createdAt: string;
   readonly updatedAt: string;
   /** Set when the worker picks the scan up. */

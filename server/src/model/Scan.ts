@@ -1,5 +1,5 @@
 import mongoose, { type HydratedDocument, type InferSchemaType, type Types } from "mongoose";
-import { SCAN_STATUSES, SCAN_TYPES } from "../types/scan.js";
+import { SCAN_PHASES, SCAN_STATUSES, SCAN_TYPES } from "../types/scan.js";
 
 const scanSchema = new mongoose.Schema(
   {
@@ -19,6 +19,8 @@ const scanSchema = new mongoose.Schema(
       default: "pending",
       required: true,
     },
+    // Progress step for the UI. Old scans have no phase: the client treats that as unknown.
+    phase: { type: String, enum: SCAN_PHASES, default: "queued" },
     startedAt: { type: Date },   // set by the runner when it starts
     finishedAt: { type: Date },  // set when completed or failed
     error: { type: String },     // only when failed
