@@ -1,6 +1,7 @@
 import { Scan, type ScanDocument } from "../model/Scan.js";
 import { Finding } from "../model/Finding.js";
 import { runScanPipeline } from "./pipeline.js";
+import { env } from "../config/env.js";
 
 
 
@@ -74,13 +75,33 @@ async function replaceOlderScans(scan: ScanDocument): Promise<void> {
 }
 
 /**
+ * Turns a caught scan error into the text stored on the failed scan.
+ * A timeout gets its own clear message instead of Node's "The operation was aborted".
+ *
+ * @param error - Whatever the pipeline threw.
+ * @param signal - The scan's timeout signal.
+ * @param timeoutMs - The limit that was used, for the message.
+ * @returns The error message to save.
+ * @example
+ * scanErrorMessage(err, AbortSignal.timeout(1), 900_000); // "Scan timed out after 15 min"
+ */
+export function scanErrorMessage(error: unknown, signal: AbortSignal, timeoutMs: number): string {
+  if (signal.aborted) return `Scan timed out after ${Math.round(timeoutMs / 60_000)} min`;
+  return error instanceof Error ? error.message : String(error);
+}
+
+/**
  * Runs one claimed scan to completion and stores the result.
  * Never throws: any failure is recorded on the scan as status "failed",
  * because the caller is a timer with nobody waiting for errors.
+ * The whole pipeline shares one deadline (SCAN_TIMEOUT_MS): when it passes,
+ * the running tool is SIGKILLed and the scan ends as failed, so `busy` is freed.
  */
 export async function processScan(scan: ScanDocument): Promise<void> {
+  // One signal for the whole scan; its timer starts now, not when each tool starts.
+  const signal: AbortSignal = AbortSignal.timeout(env.SCAN_TIMEOUT_MS);
   try {
-    const findings = await runScanPipeline(scan.target, scan.type)
+    const findings = await runScanPipeline(scan.target, scan.type, signal);
 
     // Save all findings in one round-trip, linked to this scan.
     if (findings.length > 0) {
@@ -99,7 +120,7 @@ export async function processScan(scan: ScanDocument): Promise<void> {
     scan.finishedAt = new Date();
     await scan.save();
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message: string = scanErrorMessage(error, signal, env.SCAN_TIMEOUT_MS);
     console.error(`Scan ${scan._id} failed:`, message);
 
     // Saving the failure can fail too (e.g. DB down). Log it, never throw.

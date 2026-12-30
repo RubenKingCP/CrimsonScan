@@ -31,12 +31,20 @@ const DAST_ARGS = [
  *
  * @param listFile - Path of a file with one URL per line.
  * @param fallbackUrl - Used as finding URL when nuclei gives no matched-at.
+ * @param signal - Aborts the run: nuclei is SIGKILLed and the promise rejects (no partial results).
  * @returns The parsed findings.
  */
-function spawnDast(listFile: string, fallbackUrl: string): Promise<ParsedFinding[]> {
+function spawnDast(
+  listFile: string,
+  fallbackUrl: string,
+  signal: AbortSignal,
+): Promise<ParsedFinding[]> {
   return new Promise<ParsedFinding[]>((resolve, reject) => {
     const proc = spawn(env.NUCLEI_PATH, ["-list", listFile, ...DAST_ARGS], {
       stdio: ["ignore", "pipe", "pipe"],
+      // "error" (AbortError) fires before "close", so an abort rejects even with partial findings.
+      signal,
+      killSignal: "SIGKILL",
     });
 
     const findings: ParsedFinding[] = [];
@@ -121,12 +129,17 @@ function spawnDast(listFile: string, fallbackUrl: string): Promise<ParsedFinding
  *
  * @param urls - Filtered crawl output (same host as the validated target, max 50).
  * @param target - The validated scan target, used as fallback finding URL.
+ * @param signal - Whole-scan timeout; aborting kills nuclei.
  * @returns The DAST findings; empty if there were no URLs to fuzz.
- * @throws If nuclei can't start or fails without results.
+ * @throws If nuclei can't start, fails without results, or is aborted.
+ * @example
+ * const dast = await runNucleiDast(["https://demo.owasp-juice.shop/rest/products/search?q=a"],
+ *   "https://demo.owasp-juice.shop", AbortSignal.timeout(300_000));
  */
 export async function runNucleiDast(
   urls: readonly string[],
   target: string,
+  signal: AbortSignal,
 ): Promise<ParsedFinding[]> {
   if (urls.length === 0) return [];
 
@@ -134,7 +147,7 @@ export async function runNucleiDast(
   try {
     const listFile = join(dir, "urls.txt");
     await writeFile(listFile, `${urls.join("\n")}\n`, { mode: 0o600 });
-    return await spawnDast(listFile, target);
+    return await spawnDast(listFile, target, signal);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

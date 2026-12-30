@@ -33,25 +33,37 @@ export function dedupeFindings(findings: readonly ParsedFinding[]): ParsedFindin
  * - light:    curated nuclei checks on the base URL.
  * - standard: light + katana crawl + nuclei -dast on the crawled URLs.
  * A failed crawl/DAST never loses the light results: it is logged and skipped.
+ * A timeout (aborted signal) is different: it always rejects, so the scan fails.
  *
  * @param target - A URL that already passed validation, SSRF and allowlist checks.
  * @param type - The scan type stored on the Scan.
+ * @param signal - Whole-scan timeout, passed to every tool so its process is killed.
  * @returns All findings for this scan.
- * @throws Only if the light nuclei run itself fails.
+ * @throws If the light nuclei run fails, or if the signal is aborted.
+ * @example
+ * const findings = await runScanPipeline("https://demo.owasp-juice.shop", "standard",
+ *   AbortSignal.timeout(15 * 60_000));
  */
-export async function runScanPipeline(target: string, type: ScanType): Promise<ParsedFinding[]> {
-  const light = await runNuclei(target);
+export async function runScanPipeline(
+  target: string,
+  type: ScanType,
+  signal: AbortSignal,
+): Promise<ParsedFinding[]> {
+  const light = await runNuclei(target, signal);
   if (type === "light") return light;
 
   try {
+    signal.throwIfAborted(); // don't start a crawl when time is already up
     console.info(`[scan] katana start (headless=${String(env.KATANA_HEADLESS)})`);
-    const raw = await runKatana(target, { headless: env.KATANA_HEADLESS });
+    const raw = await runKatana(target, { headless: env.KATANA_HEADLESS }, signal);
     const urls = filterCrawledUrls(target, raw);
     console.info(`[scan] katana: ${raw.length} raw -> ${urls.length} URLs for DAST`);
 
-    const dast = await runNucleiDast(urls, target);
+    signal.throwIfAborted();
+    const dast = await runNucleiDast(urls, target, signal);
     return dedupeFindings([...light, ...dast]);
   } catch (err: unknown) {
+    if (signal.aborted) throw err; // timeout: fail the scan, never "completed" with light only
     console.error("[scan] crawl/DAST failed, keeping light results:", err);
     return light;
   }

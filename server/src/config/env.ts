@@ -84,6 +84,28 @@ function getBool(name: string, defaultValue: boolean): boolean {
 }
 
 /**
+ * Reads a whole number in [min, max]; defaults when unset, records an error if invalid.
+ *
+ * @param name - Env var name, used in the error message.
+ * @param defaultValue - Used when the var is unset or blank.
+ * @param min - Smallest allowed value.
+ * @param max - Largest allowed value.
+ * @returns The parsed number, or the default.
+ * @example
+ * getIntInRange("SCAN_TIMEOUT_MINUTES", 15, 1, 120); // "20" -> 20, unset -> 15, "abc" -> error
+ */
+function getIntInRange(name: string, defaultValue: number, min: number, max: number): number {
+    const value: string | undefined = process.env[name]?.trim();
+    if (value === undefined || value === "") return defaultValue;
+    const n: number = Number(value);
+    if (!Number.isInteger(n) || n < min || n > max) {
+        errors.push(`${name} must be an integer between ${min} and ${max}, got "${value}"`);
+        return defaultValue;
+    }
+    return n;
+}
+
+/**
  * Reads CHROMIUM_PATH, needed only when headless crawling is on.
  * Off -> not required (empty string, never used).
  */
@@ -132,6 +154,8 @@ const scanAllowlist: ReadonlySet<string> = getScanAllowlist(nodeEnv);
 // Headless first: CHROMIUM_PATH is required only when it's on
 const katanaHeadless: boolean = getBool("KATANA_HEADLESS", false);
 
+// Overall limit for one scan (all tools together). Light ~1 min, standard ~3-5 min.
+const scanTimeoutMinutes: number = getIntInRange("SCAN_TIMEOUT_MINUTES", 15, 1, 120);
 
 /** Validated server config. Read once at boot; throws listing every problem. */
 export const env = {
@@ -154,6 +178,7 @@ export const env = {
     KATANA_PATH: requireVar("KATANA_PATH"),
     KATANA_HEADLESS: katanaHeadless,               // kill-switch, default off
     CHROMIUM_PATH: getChromiumPath(katanaHeadless),
+    SCAN_TIMEOUT_MS: scanTimeoutMinutes * 60_000,
     NODE_ENV: nodeEnv,
     scanAllowlist,
 } as const;
