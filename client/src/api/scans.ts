@@ -41,7 +41,7 @@ export function getScan(scanId: string): Promise<ScanDetails> {
 /**
  * Starts a new scan for the logged-in user.
  * @param target - Public http(s) URL to scan.
- * @param type - "light" (Nuclei) or "heavy" (ZAP).
+ * @param type - "light" (Nuclei) or "standard" (Katana crawl + Nuclei DAST).
  * @returns The new scan's id (open it with {@link getScan}).
  * @throws {ApiError} 400 if the URL is invalid or blocked, 409 if a scan is already running.
  */
