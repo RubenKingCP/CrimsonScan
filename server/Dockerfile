@@ -59,6 +59,11 @@ USER node
 # Fail the BUILD (not the first scan) if a binary is missing or can't run as "node".
 RUN nuclei -version && katana -version && chromium --headless --version
 RUN nuclei -update-templates -silent
+# read_only (docker-compose.yml): ~/.config/nuclei stays read-only at run time,
+# so nuclei's config files must already exist in the image, or every scan fails
+# with "could not create config file".
+RUN test -f /home/node/.config/nuclei/config.yaml \
+ && test -f /home/node/.config/nuclei/.templates-config.json
 
 EXPOSE 4000
 

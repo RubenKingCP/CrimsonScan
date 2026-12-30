@@ -22,7 +22,7 @@ CrimsonScan: a user submits a URL they own, the API scans it (Light = Nuclei, St
 - Every target URL passes `isSafeUrl` (`server/src/utils/ssrf.ts`) and `isHostAllowed` (`server/src/utils/allowlist.ts`) before any scan or fetch. Never weaken or bypass these checks.
 - Never scan anything outside the allowlist, and never use real third-party sites in tests. Use Juice Shop, DVWA or other deliberately vulnerable demo targets.
 - Never commit secrets or `.env` files. Add new config keys to the matching `.env.example` with an empty value.
-- Do not loosen the container hardening in `docker-compose.yml` (limits, `cap_drop`, `no-new-privileges`) or the CSP in `client/next.config.ts` without saying why.
+- Do not loosen the container hardening in `docker-compose.yml` (limits, `cap_drop`, `no-new-privileges`, `read_only` + its `tmpfs` list) or the CSP in `client/next.config.ts` without saying why.
 
 ## Working with the maintainer
 - This is a course project: the maintainer writes the code. Default to review, hints and small snippets; write whole files only when asked.
