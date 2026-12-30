@@ -41,11 +41,16 @@ const STDERR_TAIL_CHARS = 2_048;
  *
  * @param targetUrl - An already validated (SSRF + allowlist) absolute URL.
  * @param options - Crawl options.
+ * @param signal - Whole-scan timeout; aborting SIGKILLs katana and rejects.
  * @returns The non-empty output lines of katana.
+ * @example
+ * const raw = await runKatana("https://demo.owasp-juice.shop", { headless: false },
+ *   AbortSignal.timeout(150_000));
  */
 export function runKatana(
   targetUrl: string,
   options: KatanaOptions,
+  signal: AbortSignal,
 ): Promise<readonly string[]> {
   const args: readonly string[] = [
     "-u", targetUrl,
@@ -58,6 +63,8 @@ export function runKatana(
   return new Promise<readonly string[]>((resolve, reject) => {
     const proc = spawn(env.KATANA_PATH, args, {
       stdio: ["ignore", "pipe", "pipe"],
+      signal,
+      killSignal: "SIGKILL",
     });
 
     let stdout = "";
@@ -92,7 +99,8 @@ export function runKatana(
     // e.g. ENOENT when KATANA_PATH is wrong
     proc.on("error", (err: Error): void => {
       finish((): void => {
-        reject(new Error(`katana failed to start: ${err.message}`));
+        // AbortError = whole-scan timeout, not a start failure: pass it on unchanged.
+        reject(err.name === "AbortError" ? err : new Error(`katana failed to start: ${err.message}`));
       });
     });
 

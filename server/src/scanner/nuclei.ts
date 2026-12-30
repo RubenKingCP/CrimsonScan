@@ -133,10 +133,13 @@ const TIMEOUT_MS = 10 * 60_000; // 10 minutes, generous for the curated list
  * - Output is JSONL: one JSON object per line, one finding each.
  *
  * @param target - A URL that has already passed validation and the SSRF check.
+ * @param signal - Aborts the run (whole-scan timeout): nuclei is SIGKILLed and the promise rejects.
  * @returns The parsed findings, in CrimsonScan's own format.
- * @throws If Nuclei can't start, exits with an error, or times out.
+ * @throws If Nuclei can't start, exits with an error, times out or is aborted.
+ * @example
+ * const findings = await runNuclei("https://demo.owasp-juice.shop", AbortSignal.timeout(60_000));
  */
-export function runNuclei(target: string): Promise<ParsedFinding[]> {
+export function runNuclei(target: string, signal: AbortSignal): Promise<ParsedFinding[]> {
   return new Promise((resolve, reject) => {
     const proc = spawn(env.NUCLEI_PATH, [
       "-u", target,
@@ -157,6 +160,9 @@ export function runNuclei(target: string): Promise<ParsedFinding[]> {
       // (a never-closed pipe made the light scan hang ~4 min).
       // stdout/stderr stay "pipe": we read findings and errors from them.
       stdio: ["ignore", "pipe", "pipe"],
+      // On abort Node kills the child and emits "error" (AbortError), handled below.
+      signal,
+      killSignal: "SIGKILL",
     });
 
     const findings: ParsedFinding[] = [];
