@@ -21,7 +21,7 @@ export type DownloadLimits = {
 /** Defaults: a bit above MAX_REPO_SIZE_KB, because the API's size is only an estimate. */
 export const DEFAULT_LIMITS: DownloadLimits = {
   maxCompressedBytes: 80 * 1024 * 1024,
-  maxExtractedBytes: 400 * 1024 * 1024,
+  maxExtractedBytes: 300 * 1024 * 1024, // must stay well under the 512 MB tmpfs on /tmp (read-only PR)
   maxEntries: 50_000,
   timeoutMs: 120_000,
 };
