@@ -15,7 +15,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  font-size: 17px;
+  font-size: var(--text-xl);
   font-weight: 700;
   color: var(--ink);
   text-decoration: none;
@@ -33,7 +33,7 @@
   color: var(--muted);
   font-weight: 500;
   text-decoration: none;
-  transition: color 0.15s, background 0.15s;
+  transition: color var(--ease), background var(--ease);
 }
 
 .links a:hover,
@@ -60,12 +60,12 @@
   padding: 7px 12px;
   border-radius: var(--radius);
   background: var(--crimson);
-  color: #fff;
-  font-size: 13px;
+  color: var(--on-accent);
+  font-size: var(--text-sm);
   font-weight: 600;
   white-space: nowrap;
   text-decoration: none;
-  transition: background 0.15s;
+  transition: background var(--ease);
 }
 
 .newScan:hover {
@@ -85,5 +85,13 @@
   }
   .actions {
     gap: 8px;
+  }
+}
+
+/* Tiny phones (320px): only the mark fits next to the buttons. The link keeps
+   its aria-label, so screen readers still hear "CrimsonScan". */
+@media (max-width: 360px) {
+  .logo > span {
+    display: none;
   }
 }

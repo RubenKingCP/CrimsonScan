@@ -20,15 +20,15 @@
   gap: 10px;
   width: 100%;
   padding: 11px;
-  border: 1px solid #d6cdd0;
+  border: 1px solid var(--line-strong);
   border-radius: 9px;
   background: var(--surface);
   color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-base);
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background var(--ease), border-color var(--ease);
 }
 
 .button:hover {
@@ -37,16 +37,16 @@
 
 .button:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px var(--crimson-tint);
+  box-shadow: var(--focus-ring);
   border-color: var(--crimson);
 }
 
 .github {
   background: var(--ink);
   border-color: var(--ink);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .github:hover {
-  background: #000;
+  background: var(--brand-github);
 }

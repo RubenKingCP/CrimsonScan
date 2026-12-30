@@ -7,20 +7,20 @@
 
 .group {
   display: inline-flex;
-  border: 1px solid var(--line, #e6dfe1);
-  border-radius: var(--radius, 8px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   overflow: hidden;
-  background: var(--surface, #fff);
+  background: var(--surface);
 }
 
 .btn {
   padding: 8px 14px;
   border: 0;
-  border-right: 1px solid var(--line, #e6dfe1);
+  border-right: 1px solid var(--line);
   background: transparent;
-  color: var(--ink, #1f1a1c);
+  color: var(--ink);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-base);
   font-weight: 600;
   cursor: pointer;
 }
@@ -30,11 +30,11 @@
 }
 
 .btn:hover:not(:disabled) {
-  background: var(--crimson-tint, #fbeef1);
+  background: var(--crimson-tint);
 }
 
 .btn:focus-visible {
-  outline: 2px solid var(--crimson, #b3123a);
+  outline: var(--focus-outline);
   outline-offset: -2px;
 }
 
@@ -44,28 +44,28 @@
 
 /* Active (current) status colours */
 .active.open {
-  background: #fff4e5;
-  color: #9a5b00;
+  background: var(--warn-tint);
+  color: var(--warn);
 }
 
 .active.closed {
-  background: #e8f5ec;
-  color: #1e6b3a;
+  background: var(--ok-tint);
+  color: var(--ok);
 }
 
 .active.ignored {
-  background: #eeeeee;
-  color: #555;
+  background: var(--neutral-tint);
+  color: var(--muted);
 }
 
 .saving {
-  font-size: 13px;
-  color: var(--muted, #7a6f73);
+  font-size: var(--text-sm);
+  color: var(--muted);
 }
 
 .error {
   width: 100%;
   margin: 0;
-  font-size: 13px;
-  color: var(--danger, #c62828);
+  font-size: var(--text-sm);
+  color: var(--danger);
 }

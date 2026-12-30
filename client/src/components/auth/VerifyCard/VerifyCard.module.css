@@ -12,7 +12,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  font-size: 17px;
+  font-size: var(--text-xl);
   font-weight: 700;
   color: var(--ink);
   text-decoration: none;
@@ -54,7 +54,7 @@
 }
 
 .check {
-  background: #e8f3ec;
+  background: var(--ok-tint);
   color: var(--ok);
 }
 
@@ -75,7 +75,7 @@
 
 .title {
   margin: 0;
-  font-size: 24px;
+  font-size: var(--text-4xl);
   font-weight: 700;
 }
 
@@ -84,7 +84,7 @@
   padding-top: 18px;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 

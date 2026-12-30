@@ -1,23 +1,131 @@
-/* CrimsonScan design tokens (same colours as the mockups) */
+/*
+ * CrimsonScan design tokens.
+ *
+ * Every colour, font size, shadow and page-level spacing in the CSS Modules
+ * reads from here. A redesign changes the VALUES in this file; the modules and
+ * the TSX stay as they are. Rule of thumb: a module may use a raw value only
+ * for one-off geometry (a 1px border, an icon size), never for a colour.
+ *
+ * Naming: tokens describe a ROLE ("--muted", "--info-tint"), not a look
+ * ("--grey-500"), so a new theme can give the role a different colour.
+ */
 :root {
+  /* ---- Brand ------------------------------------------------------- */
   --crimson: #b3123b;
-  --crimson-dark: #8e0e2f;
-  --crimson-tint: #fbedf0;
-  --ink: #1e1a1c;
-  --muted: #6b6266;
-  --line: #e6dfe1;
-  --bg: #fbfaf9;
-  --surface: #ffffff;
+  --crimson-dark: #8e0e2f; /* hover / pressed */
+  --crimson-deep: #5a0a20; /* end of the avatar gradient */
+  --crimson-light: #ff5c7f; /* crimson that stays readable on dark panels */
+  --crimson-tint: #fbedf0; /* hover rows, soft highlights */
 
-  --sev-high: #b3123b;
-  --sev-medium: #c9701a;
-  --sev-low: #3f7a55;
+  /* ---- Text -------------------------------------------------------- */
+  --ink: #1e1a1c; /* main text, also the dark panel background */
+  --ink-soft: #4a4245; /* secondary text that must stay strong */
+  --muted: #6b6266; /* hints, labels (5.9:1 on white) */
+  --muted-soft: #7e7478; /* placeholders, "or" dividers, disabled (4.5:1) */
+  --on-accent: #fff; /* text and icons on crimson or dark fills */
+
+  /* ---- Surfaces and lines ------------------------------------------ */
+  --bg: #fbfaf9; /* page background */
+  --surface: #ffffff; /* cards, inputs */
+  --surface-hover: #fdfbfb; /* table heads, light hovers */
+  --surface-sunken: #faf7f8; /* boxes inside cards */
+  --code-bg: #f6f3f4; /* inline code */
+  --line: #e6dfe1; /* card borders, table rules */
+  --line-strong: #d6cdd0; /* input borders, hovered borders */
+  --neutral-tint: #f3eef0; /* grey pills, icon circles */
+  --track: #ece6e8; /* empty part of progress bars */
+
+  /* ---- Dark panels (auth side panel, landing code box, top-issue card) */
+  --dark-bg: var(--ink); /* panel background */
+  --dark-raised: #2a2326; /* dark pill on light pages */
+  --on-dark: #fff;
+  --on-dark-muted: #bdb3b6;
+  --on-dark-subtle: #8a8185;
+  --code-dark-text: #e8e2e4;
+  --code-dark-comment: #948a8e;
+  --code-dark-keyword: #e58fb1;
+  --code-dark-string: #f2b880;
+  --code-dark-accent: #f04b72;
+  --code-dark-highlight: rgba(179, 18, 59, 0.45); /* highlighted code line */
+
+  /* ---- Status colours (pills, badges) ------------------------------ */
   --ok: #2f6a43;
+  --ok-tint: #e8f3ec;
+  --info: #2c5a9a;
+  --info-tint: #eef3fb;
+  --warn: #a35a12;
+  --warn-tint: #fbf0e4;
+  --danger: var(--crimson);
 
+  /* ---- Severity (finding tags, counters) --------------------------- */
+  --sev-critical: #7a0a27;
+  --sev-high: #b3123b;
+  --sev-medium: #ad5f12; /* was #c9701a: 3.6:1, now 4.75:1 with white */
+  --sev-low: #3f7a55;
+
+  /* ---- Third-party brand fills ------------------------------------- */
+  --brand-github: #000;
+
+  /* ---- Shape ------------------------------------------------------- */
   --radius-sm: 6px;
   --radius: 8px;
   --radius-lg: 12px;
+  --radius-pill: 999px;
 
+  /* ---- Shadows ----------------------------------------------------- */
+  --shadow-sm: 0 1px 3px rgba(30, 26, 28, 0.06);
+  --shadow-md: 0 8px 24px rgba(30, 26, 28, 0.12);
+  --shadow-lg: 0 12px 32px rgba(30, 26, 28, 0.14);
+  --shadow-accent: 0 2px 10px rgba(179, 18, 59, 0.08);
+
+  /* ---- Focus (one look for every keyboard focus) ------------------- */
+  --focus-color: var(--crimson);
+  --focus-outline: 2px solid var(--focus-color);
+  --focus-ring: 0 0 0 3px rgba(179, 18, 59, 0.25); /* glow around inputs */
+
+  /* ---- Typography -------------------------------------------------- */
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", "DejaVu Sans Mono", ui-monospace, monospace;
+
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-md: 15px;
+  --text-lg: 16px;
+  --text-xl: 18px;
+  --text-2xl: 20px;
+  --text-3xl: 22px;
+  --text-4xl: 24px;
+  --text-5xl: 26px; /* page titles */
+  --text-6xl: 34px;
+  --text-7xl: 44px;
+  --text-8xl: 50px; /* landing hero */
+
+  /* ---- Page layout ------------------------------------------------- */
+  --page-padding: 28px 32px 48px;
+  --container-wide: 1440px; /* dashboard, scans list */
+  --container: 960px; /* scan details, learn pages */
+  --container-reading: 760px; /* privacy, long text */
+  --container-narrow: 720px; /* profile, forms */
+
+  /* ---- Motion ------------------------------------------------------ */
+  --ease: 0.15s ease;
+}
+
+/*
+ * Breakpoints. Custom properties cannot be used INSIDE a @media condition, so
+ * the modules repeat these numbers. Use only these five:
+ *   1100px  wide grids drop a column
+ *    900px  side panels stack
+ *    720px  phone layout
+ *    480px  small phones (form rows stack)
+ *    360px  tiny phones (navbar shows only the logo mark)
+ * A token that changes on phones is redefined here, once, instead of in
+ * every module.
+ */
+@media (max-width: 720px) {
+  :root {
+    --page-padding: 20px 16px 40px;
+  }
 }

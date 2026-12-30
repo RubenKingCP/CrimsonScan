@@ -13,7 +13,7 @@
 
 .ask {
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 
 .secondary,
@@ -21,7 +21,7 @@
   padding: 9px 16px;
   border-radius: var(--radius);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--text-base);
   font-weight: 600;
   cursor: pointer;
 }
@@ -40,7 +40,7 @@
 .danger {
   border: 0;
   background: var(--crimson);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .danger:hover:not(:disabled) {
@@ -56,5 +56,5 @@
 .error {
   margin: 8px 0 0;
   color: var(--crimson);
-  font-size: 13.5px;
+  font-size: var(--text-base);
 }

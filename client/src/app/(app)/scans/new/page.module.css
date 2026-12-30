@@ -1,22 +1,16 @@
 .page {
-  max-width: 760px;
+  max-width: var(--container-reading);
   margin: 0 auto;
-  padding: 40px 32px 48px;
+  padding: var(--page-padding);
 }
 
 .title {
   margin: 0 0 4px;
-  font-size: 26px;
+  font-size: var(--text-5xl);
   letter-spacing: -0.01em;
 }
 
 .sub {
   margin: 0 0 22px;
   color: var(--muted);
-}
-
-@media (max-width: 720px) {
-  .page {
-    padding: 24px 16px 40px;
-  }
 }
