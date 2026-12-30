@@ -1,5 +1,5 @@
-# NEW in this version (marked "# NEW"): mem/cpu/pids limits, no-new-privileges, cap_drop ALL.
-# Not yet: read_only (Nuclei writes cache/temp files -> needs tmpfs + testing, after MVP).
+# Hardening: mem/cpu/pids limits, no-new-privileges, cap_drop ALL, and a
+# read-only root filesystem for the api (only the tmpfs paths below are writable).
 services:
   api:
     build:
@@ -42,6 +42,18 @@ services:
       - "no-new-privileges:true"   # setuid binaries can't gain root
     cap_drop:
       - ALL                        # Node on port 4000 needs no Linux capabilities
+    # READ-ONLY: nothing in the image can be changed at run time (no dropped
+    # binaries, no edited code or templates). The scanners still need a few
+    # scratch places, so these get tmpfs (RAM, empty on every start, counts
+    # against mem_limit). noexec: nothing written there can be run.
+    read_only: true
+    tmpfs:
+      # nuclei's temp dirs, our DAST URL list (os.tmpdir()), Chromium's profile
+      - /tmp:size=512m,mode=1777,noexec,nosuid,nodev
+      # katana rewrites config.yaml + form/field-config.yaml on every start
+      - /home/node/.config/katana:size=1m,uid=1000,gid=1000,mode=0700,noexec,nosuid,nodev
+      # nuclei template index + Chromium's fontconfig cache
+      - /home/node/.cache:size=64m,uid=1000,gid=1000,mode=0700,noexec,nosuid,nodev
 
   cloudflared:
     # Outbound-only tunnel to Cloudflare: api.rubenking.me -> http://api:4000
