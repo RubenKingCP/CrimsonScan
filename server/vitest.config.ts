@@ -3,6 +3,9 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
     test: {
         include: ["tests/**/*.test.ts"],
+        // Route tests hash real bcrypt passwords (cost 12) and start an in-memory MongoDB
+        testTimeout: 20_000,
+        hookTimeout: 60_000,
         // Fake values: env.ts throws on import if any is missing
         env: {
             NODE_ENV: "development",
