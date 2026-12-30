@@ -70,6 +70,15 @@ export default async function ScanDetailPage({ params }: ScanDetailPageProps): P
                 {" · "}finished <time dateTime={scan.finishedAt}>{formatDate(scan.finishedAt)}</time>
               </>
             )}
+            {/* Code scans: the exact commit that was read, so results match the code they point at. */}
+            {scan.repo?.sha !== undefined && (
+              <>
+                {" · "}commit{" "}
+                <a href={`${scan.target}/tree/${scan.repo.sha}`} target="_blank" rel="noopener noreferrer">
+                  <code>{scan.repo.sha.slice(0, 7)}</code>
+                </a>
+              </>
+            )}
           </p>
         </div>
         <DeleteScanButton scanId={scan._id} disabled={active} />

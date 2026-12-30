@@ -4,7 +4,7 @@ CrimsonScan: a user submits a URL they own, the API scans it (Light = Nuclei, St
 
 ## Layout
 - `client/`: Next.js 16 (App Router, `src/proxy.ts`, CSS Modules), deployed on Vercel. Route groups: `(app)` logged-in, `(auth)`, `(wiki)` public pages. API calls live in `src/api/` (server-side ones in `src/api/server/`), types in `src/types/`.
-- `server/`: Express + TypeScript (ESM, `.js` import suffixes), MongoDB via Mongoose, sessions with `express-session` (cookie `crimsonscan.sid`, no JWT). Scanners run in `src/scanner/` (`runner.ts` queue, `pipeline.ts`, `katana.ts`, `nuclei*.ts`), inside the Docker image.
+- `server/`: Express + TypeScript (ESM, `.js` import suffixes), MongoDB via Mongoose, sessions with `express-session` (cookie `crimsonscan.sid`, no JWT). Scanners run in `src/scanner/` (`runner.ts` queue, `pipeline.ts`, `katana.ts`, `nuclei*.ts`, `codeScan.ts` + `semgrep*.ts` + `github/`), inside the Docker image.
 - `docker-compose.yml`: `api` (+ `cloudflared` under profile `prod`). Deploys run automatically from `main` via `.github/workflows/ci.yml`.
 
 ## Commands
@@ -19,7 +19,8 @@ CrimsonScan: a user submits a URL they own, the API scans it (Light = Nuclei, St
 - UI text is English. Prefer server components and form actions over `useEffect`.
 
 ## Security rules (this is a scanner that runs from a home server)
-- Every target URL passes `isSafeUrl` (`server/src/utils/ssrf.ts`) and `isHostAllowed` (`server/src/utils/allowlist.ts`) before any scan or fetch. Never weaken or bypass these checks.
+- Every website target URL passes `isSafeUrl` (`server/src/utils/ssrf.ts`) and `isHostAllowed` (`server/src/utils/allowlist.ts`) before any scan or fetch. Never weaken or bypass these checks.
+- Code scans (type `code`) are the one exception: the target must pass `parseGithubRepo` (`server/src/utils/githubRepo.ts`), and the server only talks to the fixed hosts `api.github.com` and `codeload.github.com`. Repo code is only read by Semgrep, never run.
 - Never scan anything outside the allowlist, and never use real third-party sites in tests. Use Juice Shop, DVWA or other deliberately vulnerable demo targets.
 - Never commit secrets or `.env` files. Add new config keys to the matching `.env.example` with an empty value.
 - Do not loosen the container hardening in `docker-compose.yml` (limits, `cap_drop`, `no-new-privileges`) or the CSP in `client/next.config.ts` without saying why.

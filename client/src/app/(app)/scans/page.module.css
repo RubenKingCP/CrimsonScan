@@ -120,6 +120,12 @@
   color: #fff;
 }
 
+.code {
+  background: #f1ecf6;
+  color: #5b3a86;
+}
+
+
 .date {
   display: block;
   margin-top: 3px;

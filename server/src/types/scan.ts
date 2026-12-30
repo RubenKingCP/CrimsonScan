@@ -11,12 +11,13 @@ export type ScanStatus = (typeof SCAN_STATUSES)[number];
  * Scan types the API accepts.
  * - light:    curated nuclei checks on the base URL (~1 min)
  * - standard: light + katana crawl + nuclei -dast on found params (~3-5 min)
+ * - code:     Semgrep on a PUBLIC GitHub repo (target = https://github.com/owner/repo)
  * "heavy" (ZAP) is added back here when it is implemented,
  * so the API never accepts a type it can't run.
  */
-export const SCAN_TYPES = ["light", "standard"] as const;
+export const SCAN_TYPES = ["light", "standard", "code"] as const;
 
-/** "light" | "standard" (derived from SCAN_TYPES, never written twice) */
+/** "light" | "standard" | "code" (derived from SCAN_TYPES, never written twice) */
 export type ScanType = (typeof SCAN_TYPES)[number];
 
 /** Findings per severity for one scan. */

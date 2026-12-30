@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { findingStatusSchema } from "../schemas/scan.js";
+import { SCANNERS } from "../types/findings.js";
 
 const findingSchema = new mongoose.Schema(
   {
@@ -7,7 +8,7 @@ const findingSchema = new mongoose.Schema(
     scanId: { type: mongoose.Schema.Types.ObjectId, ref: "Scan", required: true },
 
     // Source: which tool and which check found it
-    scanner: { type: String, enum: ["nuclei", "zap"], required: true },
+    scanner: { type: String, enum: SCANNERS, required: true },
     ruleId: { type: String, required: true },
 
     // What it is
@@ -19,8 +20,10 @@ const findingSchema = new mongoose.Schema(
 
     // Where it is
     url: { type: String, required: true },
-    filePath: { type: String },     // from GitHub linking, later
-    lineNumber: { type: Number },   // from GitHub linking, later
+    // Code scans: where in the repo. `url` is then the GitHub permalink (pinned to a commit SHA).
+    filePath: { type: String },
+    lineNumber: { type: Number },
+    endLineNumber: { type: Number },
 
     // Your app's state
     status: { type: String, enum: findingStatusSchema.options, default: "open", required: true },

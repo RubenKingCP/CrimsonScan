@@ -80,7 +80,12 @@ async function replaceOlderScans(scan: ScanDocument): Promise<void> {
  */
 export async function processScan(scan: ScanDocument): Promise<void> {
   try {
-    const findings = await runScanPipeline(scan.target, scan.type)
+    const findings = await runScanPipeline(scan.target, scan.type, {
+      // Code scans: keep the scanned commit on the scan, also when it finds nothing.
+      onCommit: async (sha: string): Promise<void> => {
+        await Scan.updateOne({ _id: scan._id }, { $set: { "repo.sha": sha } });
+      },
+    });
 
     // Save all findings in one round-trip, linked to this scan.
     if (findings.length > 0) {

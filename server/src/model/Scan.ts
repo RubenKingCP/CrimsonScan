@@ -11,6 +11,20 @@ const scanSchema = new mongoose.Schema(
     // Same readonly list as Zod + client. Passing the `as const` tuple directly
     // (not an inline array) lets InferSchemaType give "light" | "standard" instead of string.
     type: { type: String, enum: SCAN_TYPES, default: "light", required: true },
+    // Code scans only: the repo as separate fields (set by POST /scans), and the
+    // exact commit that was scanned (set by the runner once GitHub answers).
+    // `_id: false`: a sub-object, not a sub-document with its own id.
+    repo: {
+      type: new mongoose.Schema(
+        {
+          owner: { type: String, required: true },
+          name: { type: String, required: true },
+          sha: { type: String },
+        },
+        { _id: false },
+      ),
+      required: false,
+    },
 
     // Job state
     status: {
