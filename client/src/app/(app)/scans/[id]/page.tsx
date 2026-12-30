@@ -11,6 +11,7 @@ import { formatDate } from "@/lib/format";
 import StatusBadge from "@/components/scans/StatusBadge";
 import FindingList from "@/components/scans/FindingList";
 import ScanPoller from "@/components/scans/ScanPoller";
+import ScanProgress from "@/components/scans/ScanProgress";
 import DeleteScanButton from "@/components/scans/DeleteScanButton";
 import type { ScanDetails, ScanStatus } from "@/types/scan";
 import type { SeverityCounts } from "@/types/stats";
@@ -81,11 +82,7 @@ export default async function ScanDetailPage({ params }: ScanDetailPageProps): P
         </p>
       )}
 
-      {active && (
-        <p className={styles.running} role="status">
-          Scanning… this page updates by itself.
-        </p>
-      )}
+      {active && <ScanProgress type={scan.type} phase={scan.phase} status={scan.status} />}
 
       <div className={styles.stats}>
         <div className={styles.stat}>

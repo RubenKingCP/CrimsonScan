@@ -21,6 +21,15 @@ export const SCAN_TYPES = ["light", "standard"] as const;
 export type ScanType = (typeof SCAN_TYPES)[number];
 
 /**
+ * Steps a scan goes through, in order. Must match the server's SCAN_PHASES.
+ * Light scans skip crawl and dast.
+ */
+export const SCAN_PHASES = ["queued", "quick", "crawl", "dast", "saving", "done"] as const;
+
+/** "queued" | "quick" | "crawl" | "dast" | "saving" | "done" */
+export type ScanPhase = (typeof SCAN_PHASES)[number];
+
+/**
  * UI text per scan type (badge + new-scan form).
  * `satisfies` makes TS complain if a type is added to SCAN_TYPES but not here.
  */
@@ -36,6 +45,8 @@ export type Scan = {
   readonly target: string;
   readonly type: ScanType;
   readonly status: ScanStatus;
+  /** Current step, for the progress bar. Missing on scans created before phases existed. */
+  readonly phase?: ScanPhase;
   readonly createdAt: string;
   readonly updatedAt: string;
   /** Set when the runner picks the scan up. */

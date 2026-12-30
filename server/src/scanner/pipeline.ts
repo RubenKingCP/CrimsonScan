@@ -1,6 +1,6 @@
 // Goes in src/scanner/pipeline.ts, next to nuclei.ts, katana.ts, crawlFilter.ts, nucleiDast.ts.
 import type { ParsedFinding } from "../types/findings.js";
-import type { ScanType } from "../types/scan.js";
+import type { ScanPhase, ScanType } from "../types/scan.js";
 import { filterCrawledUrls } from "./crawlFilter.js";
 import { runKatana } from "./katana.js";
 import { runNuclei } from "./nuclei.js";
@@ -29,6 +29,15 @@ export function dedupeFindings(findings: readonly ParsedFinding[]): ParsedFindin
 }
 
 /**
+ * Called when the pipeline moves to a new step. The runner stores the phase on the scan.
+ * Only the steps the pipeline itself runs are reported here.
+ */
+export type PhaseListener = (phase: Extract<ScanPhase, "quick" | "crawl" | "dast">) => Promise<void>;
+
+/** Default listener: does nothing (used by callers that don't track progress). */
+const ignorePhase: PhaseListener = async (): Promise<void> => {};
+
+/**
  * Runs the scanners for the chosen scan type.
  * - light:    curated nuclei checks on the base URL.
  * - standard: light + katana crawl + nuclei -dast on the crawled URLs.
@@ -36,19 +45,32 @@ export function dedupeFindings(findings: readonly ParsedFinding[]): ParsedFindin
  *
  * @param target - A URL that already passed validation, SSRF and allowlist checks.
  * @param type - The scan type stored on the Scan.
+ * @param onPhase - Told about each step before it starts ("quick", then "crawl" and "dast" for standard).
  * @returns All findings for this scan.
  * @throws Only if the light nuclei run itself fails.
+ *
+ * @example
+ * const findings = await runScanPipeline("https://demo.owasp-juice.shop", "standard", async (phase) => {
+ *   console.info(`now in ${phase}`);
+ * });
  */
-export async function runScanPipeline(target: string, type: ScanType): Promise<ParsedFinding[]> {
+export async function runScanPipeline(
+  target: string,
+  type: ScanType,
+  onPhase: PhaseListener = ignorePhase,
+): Promise<ParsedFinding[]> {
+  await onPhase("quick");
   const light = await runNuclei(target);
   if (type === "light") return light;
 
   try {
+    await onPhase("crawl");
     console.info(`[scan] katana start (headless=${String(env.KATANA_HEADLESS)})`);
     const raw = await runKatana(target, { headless: env.KATANA_HEADLESS });
     const urls = filterCrawledUrls(target, raw);
     console.info(`[scan] katana: ${raw.length} raw -> ${urls.length} URLs for DAST`);
 
+    await onPhase("dast");
     const dast = await runNucleiDast(urls, target);
     return dedupeFindings([...light, ...dast]);
   } catch (err: unknown) {

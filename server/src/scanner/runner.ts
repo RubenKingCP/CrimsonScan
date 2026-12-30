@@ -1,6 +1,7 @@
 import { Scan, type ScanDocument } from "../model/Scan.js";
 import { Finding } from "../model/Finding.js";
-import { runScanPipeline } from "./pipeline.js";
+import { runScanPipeline, type PhaseListener } from "./pipeline.js";
+import type { ScanPhase } from "../types/scan.js";
 
 
 
@@ -74,13 +75,34 @@ async function replaceOlderScans(scan: ScanDocument): Promise<void> {
 }
 
 /**
+ * Saves a scan's current step, for the progress bar.
+ * Uses updateOne (not scan.save()) so it only touches `phase` and never races
+ * with the final save. Never throws: a lost progress update must not fail the scan.
+ *
+ * @param scanId - The scan being run.
+ * @param phase - The step it just entered.
+ *
+ * @example
+ * await savePhase(scan._id, "crawl");
+ */
+export async function savePhase(scanId: ScanDocument["_id"], phase: ScanPhase): Promise<void> {
+  try {
+    await Scan.updateOne({ _id: scanId }, { $set: { phase } }).exec();
+  } catch (err: unknown) {
+    console.error(`[runner] could not save phase ${phase} for scan ${String(scanId)}:`, err);
+  }
+}
+
+/**
  * Runs one claimed scan to completion and stores the result.
  * Never throws: any failure is recorded on the scan as status "failed",
  * because the caller is a timer with nobody waiting for errors.
  */
 export async function processScan(scan: ScanDocument): Promise<void> {
   try {
-    const findings = await runScanPipeline(scan.target, scan.type)
+    const onPhase: PhaseListener = (phase) => savePhase(scan._id, phase);
+    const findings = await runScanPipeline(scan.target, scan.type, onPhase);
+    await savePhase(scan._id, "saving");
 
     // Save all findings in one round-trip, linked to this scan.
     if (findings.length > 0) {
@@ -96,6 +118,7 @@ export async function processScan(scan: ScanDocument): Promise<void> {
       { critical: 0, high: 0, medium: 0, low: 0 }
     );
     scan.status = "completed";
+    scan.phase = "done";
     scan.finishedAt = new Date();
     await scan.save();
   } catch (error) {

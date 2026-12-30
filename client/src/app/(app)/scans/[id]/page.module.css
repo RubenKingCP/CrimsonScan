@@ -72,22 +72,13 @@
   color: var(--muted);
 }
 
-.failed,
-.running {
+.failed {
   margin: 0 0 18px;
   padding: 12px 16px;
   border-radius: var(--radius);
   font-size: 14px;
-}
-
-.failed {
   background: var(--crimson-tint);
   color: var(--crimson);
-}
-
-.running {
-  background: #eef3fb;
-  color: #2c5a9a;
 }
 
 .stats {
