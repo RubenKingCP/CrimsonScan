@@ -1,5 +1,20 @@
 import mongoose, { type HydratedDocument, type InferSchemaType, type Types } from "mongoose";
 import { SCAN_STATUSES, SCAN_TYPES } from "../types/scan.js";
+import { ROUTE_METHODS } from "../types/codeMap.js";
+
+/** One route of a scanned repo (see CodeRoute). Paths and lines only, never code. */
+const codeRouteSchema = new mongoose.Schema(
+  {
+    method: { type: String, enum: ROUTE_METHODS, required: true },
+    pattern: { type: String, required: true },
+    file: { type: String, required: true },
+    line: { type: Number, required: true },
+    handlerFile: { type: String, required: true },
+    handlerLine: { type: Number, required: true },
+    files: { type: [String], default: undefined },
+  },
+  { _id: false },
+);
 
 const scanSchema = new mongoose.Schema(
   {
@@ -11,6 +26,27 @@ const scanSchema = new mongoose.Schema(
     // Same readonly list as Zod + client. Passing the `as const` tuple directly
     // (not an inline array) lets InferSchemaType give "light" | "standard" instead of string.
     type: { type: String, enum: SCAN_TYPES, default: "light", required: true },
+    // Code scans only: the repo as separate fields (set by POST /scans), and the
+    // exact commit that was scanned (set by the runner once GitHub answers).
+    // `_id: false`: a sub-object, not a sub-document with its own id.
+    repo: {
+      type: new mongoose.Schema(
+        {
+          owner: { type: String, required: true },
+          name: { type: String, required: true },
+          sha: { type: String },
+        },
+        { _id: false },
+      ),
+      required: false,
+    },
+
+    // Code scans only: the repo's route map, for linking website findings to code.
+    // Large, so GET /scans/:id leaves it out (.select("-codeRoutes")).
+    codeRoutes: { type: [codeRouteSchema], default: undefined },
+
+    // Website scans only: the code scan its findings were last linked to (POST /scans/:id/code-link).
+    linkedCodeScanId: { type: mongoose.Schema.Types.ObjectId, ref: "Scan" },
 
     // Job state
     status: {

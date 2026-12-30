@@ -31,7 +31,37 @@ const SCAN_OPTIONS: readonly ScanOption[] = [
     time: "~3–5 min",
     description: "Quick checks + crawls the site (katana) and fuzzes its parameters for SQLi, XSS, CRLF and more.",
   },
+  {
+    value: "code",
+    title: "Code",
+    time: "~1 min",
+    description: "Semgrep · reads a public GitHub repo and points to the file and line of each problem.",
+  },
 ];
+
+/** What the target field asks for: a website, or a GitHub repo for code scans. */
+type TargetText = {
+  readonly label: string;
+  readonly placeholder: string;
+  readonly consent: string;
+};
+
+const WEBSITE_TEXT: TargetText = {
+  label: "Site URL",
+  placeholder: "https://my-site.com",
+  consent: "I own this site or have written permission to scan it. A full scan sends real test attacks.",
+};
+
+const REPO_TEXT: TargetText = {
+  label: "Public GitHub repository",
+  placeholder: "https://github.com/owner/repo",
+  consent: "This is my code or I have permission to check it. The code is only read, never run or stored.",
+};
+
+/** Pure helper, so the JSX has no if/else: the scan type decides the texts. */
+function targetText(type: ScanType): TargetText {
+  return type === "code" ? REPO_TEXT : WEBSITE_TEXT;
+}
 
 const GENERIC_ERROR = "Something went wrong. Please try again." as const;
 
@@ -43,6 +73,7 @@ export default function NewScanForm(): React.JSX.Element {
   const [allowed, setAllowed] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
+  const text: TargetText = targetText(type); // derived from state, not state itself
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault(); // stop the browser's full-page form POST
@@ -72,7 +103,7 @@ export default function NewScanForm(): React.JSX.Element {
   return (
     <form className={styles.card} onSubmit={handleSubmit} noValidate>
       <label className={styles.label} htmlFor="target">
-        Site URL
+        {text.label}
       </label>
       <input
         id="target"
@@ -80,7 +111,7 @@ export default function NewScanForm(): React.JSX.Element {
         type="url"
         inputMode="url"
         autoComplete="url"
-        placeholder="https://my-site.com"
+        placeholder={text.placeholder}
         className={styles.input}
         value={target}
         onChange={(e) => setTarget(e.target.value)}
@@ -119,9 +150,7 @@ export default function NewScanForm(): React.JSX.Element {
 
       <label className={styles.check}>
         <input type="checkbox" checked={allowed} onChange={(e) => setAllowed(e.target.checked)} />
-        <span>
-          I own this site or have written permission to scan it. A full scan sends real test attacks.
-        </span>
+        <span>{text.consent}</span>
       </label>
 
       {error !== null && (

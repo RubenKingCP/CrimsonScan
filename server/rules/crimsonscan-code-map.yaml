@@ -1,0 +1,113 @@
+# CrimsonScan's own rules for linking website findings to code.
+# They describe the app's STRUCTURE (routes, imports, function names), not problems:
+# severity INFO and no "security" category, so toCodeFindings never stores them as findings.
+# Their message carries the captured names, because `semgrep --json` without login gives
+# no metavariable values ("requires login"), but it does fill them into the message.
+rules:
+  # app.get("/allocations/:userId", isLoggedIn, allocationsHandler.displayAllocations)
+  # -> "get|/allocations/:userId|allocationsHandler.displayAllocations"
+  - id: cs-route
+    languages: [javascript, typescript]
+    severity: INFO
+    message: "$METHOD|$PATH|$HANDLER"
+    patterns:
+      - pattern: $APP.$METHOD("$PATH", ..., $HANDLER)
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: ^(get|post|put|patch|delete|all)$
+      - metavariable-regex:
+          metavariable: $PATH
+          regex: ^/
+      # Only named handlers: an inline function would put its whole code in the message.
+      - metavariable-regex:
+          metavariable: $HANDLER
+          regex: ^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$
+
+  # Same route, inline handler: only method and path ("-" = handled right here).
+  - id: cs-route-inline
+    languages: [javascript, typescript]
+    severity: INFO
+    message: "$METHOD|$PATH|-"
+    patterns:
+      - pattern-either:
+          - pattern: '$APP.$METHOD("$PATH", ..., function (...) { ... })'
+          - pattern: '$APP.$METHOD("$PATH", ..., (...) => { ... })'
+          - pattern: '$APP.$METHOD("$PATH", ..., async (...) => { ... })'
+          - pattern: '$APP.$METHOD("$PATH", ..., async function (...) { ... })'
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: ^(get|post|put|patch|delete|all)$
+      - metavariable-regex:
+          metavariable: $PATH
+          regex: ^/
+
+  # require("./allocations"), import x from "../data/allocations-dao.js" -> the module string.
+  - id: cs-import
+    languages: [javascript, typescript]
+    severity: INFO
+    message: "$MOD"
+    pattern-either:
+      - pattern: require("$MOD")
+      - pattern: import "$MOD"
+      - pattern: import $X from "$MOD"
+      - pattern: import {...} from "$MOD"
+      - pattern: import * as $X from "$MOD"
+
+  # const tutorialRouter = require("./tutorial") / import tutorialRouter from "./tutorial.js"
+  # -> "tutorialRouter|./tutorial": which file a NAME comes from (for app.use mounts below).
+  - id: cs-bind
+    languages: [javascript, typescript]
+    severity: INFO
+    message: "$V|$MOD"
+    pattern-either:
+      - pattern: const $V = require("$MOD")
+      - pattern: let $V = require("$MOD")
+      - pattern: var $V = require("$MOD")
+      - pattern: import $V from "$MOD"
+
+  # app.use("/tutorial", tutorialRouter) -> "/tutorial|tutorialRouter":
+  # every route in that router's file gets the prefix.
+  - id: cs-mount
+    languages: [javascript, typescript]
+    severity: INFO
+    message: "$PREFIX|$ROUTER"
+    patterns:
+      - pattern: $APP.use("$PREFIX", ..., $ROUTER)
+      - metavariable-regex:
+          metavariable: $PREFIX
+          regex: ^/
+      - metavariable-regex:
+          metavariable: $ROUTER
+          regex: ^[A-Za-z_$][\w$]*$
+
+  # Where a handler name is defined -> the name.
+  - id: cs-function
+    languages: [javascript, typescript]
+    severity: INFO
+    message: "$NAME"
+    pattern-either:
+      - pattern: function $NAME(...) { ... }
+      - pattern: this.$NAME = function (...) { ... }
+      - pattern: this.$NAME = (...) => { ... }
+      - pattern: this.$NAME = async (...) => { ... }
+      - pattern: exports.$NAME = function (...) { ... }
+      - pattern: module.exports.$NAME = function (...) { ... }
+      - pattern: const $NAME = (...) => { ... }
+      - pattern: const $NAME = async (...) => { ... }
+      - pattern: const $NAME = function (...) { ... }
+
+  # A real problem, so a normal security rule (stored as a finding).
+  # NodeGoat: allocations-dao.js builds {$where: `this.userId == ${parsedUserId} && ...`}.
+  # The opengrep-rules pack misses it (tested 23 Dec).
+  - id: cs-nosql-where-injection
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Data from outside reaches a MongoDB $where expression, which runs as JavaScript on the database (NoSQL injection).
+    metadata:
+      category: security
+      cwe: ["CWE-943: Improper Neutralization of Special Elements in Data Query Logic"]
+    patterns:
+      - pattern: "{$WHERE: `...${$X}...`}"
+      - metavariable-regex:
+          metavariable: $WHERE
+          regex: ^\$where$

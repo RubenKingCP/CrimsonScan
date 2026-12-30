@@ -1,5 +1,5 @@
 import { apiFetch, apiFetchRequired } from "./client";
-import type { CreateScanResponse, ScanDetails, ScanPage, ScanType } from "../types/scan";
+import type { CodeLinkResponse, CreateScanResponse, ScanDetails, ScanPage, ScanType } from "../types/scan";
 
 /** Filters for GET /scans. */
 type ListScansQuery = {
@@ -40,10 +40,12 @@ export function getScan(scanId: string): Promise<ScanDetails> {
 
 /**
  * Starts a new scan for the logged-in user.
- * @param target - Public http(s) URL to scan.
- * @param type - "light" (Nuclei) or "heavy" (ZAP).
+ * @param target - Public http(s) URL to scan, or for "code" a public GitHub repo URL.
+ * @param type - "light", "standard" or "code".
  * @returns The new scan's id (open it with {@link getScan}).
  * @throws {ApiError} 400 if the URL is invalid or blocked, 409 if a scan is already running.
+ * @example
+ * const { scanId } = await createScan("https://github.com/OWASP/NodeGoat", "code");
  */
 export function createScan(target: string, type: ScanType): Promise<CreateScanResponse> {
     return apiFetchRequired<CreateScanResponse>("/scans", {
@@ -62,5 +64,22 @@ export function createScan(target: string, type: ScanType): Promise<CreateScanRe
 export async function deleteScan(scanId: string): Promise<void> {
     await apiFetch<void>(`/scans/${encodeURIComponent(scanId)}`, {
         method: "DELETE",
+    });
+}
+
+/**
+ * Links a finished website scan's findings to a finished code scan of the same user.
+ * Linking again replaces the old links.
+ * @param scanId - The website scan.
+ * @param codeScanId - The code scan (from GET /scans?type=code).
+ * @returns How many findings got a possible cause in code.
+ * @throws {ApiError} 404 if a scan is not yours, 409 if one has not finished.
+ * @example
+ * const { linkedFindings } = await linkScanToCode(scanId, codeScanId);
+ */
+export function linkScanToCode(scanId: string, codeScanId: string): Promise<CodeLinkResponse> {
+    return apiFetchRequired<CodeLinkResponse>(`/scans/${encodeURIComponent(scanId)}/code-link`, {
+        method: "POST",
+        body: { codeScanId },
     });
 }

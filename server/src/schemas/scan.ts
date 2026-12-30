@@ -3,8 +3,9 @@ import { SCAN_TYPES } from "../types/scan.js";
 
 /**
  * Body of POST /scans.
- * - target: absolute http(s) URL, max 2048 chars. SSRF + allowlist checks run AFTER this.
- * - type:   one of SCAN_TYPES ("light" | "standard"); missing -> "light".
+ * - target: absolute http(s) URL, max 2048 chars. SSRF + allowlist checks run AFTER this
+ *           (for type "code": parseGithubRepo runs after this instead).
+ * - type:   one of SCAN_TYPES ("light" | "standard" | "code"); missing -> "light".
  */
 export const createScanSchema = z.object({
   target: z.string().trim().max(2048).pipe(z.url({ protocol: /^https?$/ })),
@@ -31,4 +32,11 @@ export const updateFindingSchema = z.object({
 export const listScansQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(50).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(10),
+  // Optional filter, e.g. ?type=code for the "link to code" picker.
+  type: z.enum(SCAN_TYPES).optional(),
 });
+
+/** Body of POST /scans/:scanId/code-link: which code scan to link the website findings to. */
+export const codeLinkSchema = z.object({
+  codeScanId: z.string().regex(/^[a-f0-9]{24}$/i, "Pick a code scan."),
+}).strict();
