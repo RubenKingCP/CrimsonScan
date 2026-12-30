@@ -1,4 +1,6 @@
 import { spawn } from "node:child_process";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import * as z from "zod";
 import { env } from "../config/env.js";
@@ -104,6 +106,8 @@ export function buildSemgrepArgs(rulesDirs: readonly string[]): string[] {
  *
  * The child gets a minimal environment, so Semgrep (and anything in its
  * process tree) never sees SESSION_SECRET, MONGODB_URI or the API keys.
+ * Its HOME is a fresh temp folder, because Semgrep writes ~/.semgrep/settings.yml
+ * and a log there, and the container's real home is read-only.
  *
  * @param repoDir - The folder from downloadRepo.
  * @returns The parsed results.
@@ -111,7 +115,17 @@ export function buildSemgrepArgs(rulesDirs: readonly string[]): string[] {
  * @example
  * const results = await runSemgrep("/tmp/crimsonscan-repo-abc");
  */
-export function runSemgrep(repoDir: string): Promise<SemgrepResult[]> {
+export async function runSemgrep(repoDir: string): Promise<SemgrepResult[]> {
+  const home: string = await mkdtemp(path.join(tmpdir(), "crimsonscan-semgrep-"));
+  try {
+    return await spawnSemgrep(repoDir, home);
+  } finally {
+    await rm(home, { recursive: true, force: true });
+  }
+}
+
+/** The process part of {@link runSemgrep}: spawn, read stdout, enforce limits. */
+function spawnSemgrep(repoDir: string, home: string): Promise<SemgrepResult[]> {
   return new Promise<SemgrepResult[]>((resolve, reject) => {
     const proc = spawn(env.SEMGREP_PATH, buildSemgrepArgs(env.SEMGREP_RULES), {
       cwd: repoDir,
@@ -119,7 +133,7 @@ export function runSemgrep(repoDir: string): Promise<SemgrepResult[]> {
       env: {
         // The venv's bin first: semgrep starts semgrep-core from there.
         PATH: `${path.dirname(env.SEMGREP_PATH)}:/usr/local/bin:/usr/bin:/bin`,
-        HOME: process.env.HOME ?? "/tmp",
+        HOME: home,
         LANG: "C.UTF-8",
         SEMGREP_SEND_METRICS: "off",
         SEMGREP_ENABLE_VERSION_CHECK: "0",
